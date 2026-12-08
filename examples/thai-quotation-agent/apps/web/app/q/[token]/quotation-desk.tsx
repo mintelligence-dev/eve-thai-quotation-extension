@@ -83,7 +83,7 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
   };
   const saveDetail = (details: Partial<DocumentDetails>) => apply(() => saveDetails(token, details));
 
-  if (draft.issued) return <Issued draft={draft} />;
+  if (draft.issued) return <Issued token={token} draft={draft} />;
 
   const { view } = draft;
   const questions = view.questionsForCustomer;
@@ -661,8 +661,10 @@ function VatRateInput({ bps, disabled, onCommit }: { bps: number; disabled: bool
   );
 }
 
-function Issued({ draft }: { draft: DeskDraft }) {
+function Issued({ token, draft }: { token: string; draft: DeskDraft }) {
   const issued = draft.issued!;
+  // Made on the server (app/q/[token]/[file]/route.ts): works where a phone's browser cannot print.
+  const pdfHref = `/q/${token}/${encodeURIComponent(issued.quoteNo.replace(/[^\w.-]+/g, "-") || "quotation")}.pdf`;
   const [copied, setCopied] = useState(false);
 
   const downloadCsv = () => {
@@ -688,7 +690,14 @@ function Issued({ draft }: { draft: DeskDraft }) {
               <CheckIcon className="size-4" />
               อนุมัติแล้ว ส่งออกได้ · {issued.quoteNo}
             </span>
-            <Button onClick={() => window.print()}>พิมพ์ / บันทึกเป็น PDF</Button>
+            <Button asChild>
+              <a href={pdfHref} target="_blank" rel="noopener">
+                ดาวน์โหลด PDF
+              </a>
+            </Button>
+            <Button variant="outline" onClick={() => window.print()}>
+              พิมพ์
+            </Button>
             <Button variant="outline" onClick={downloadCsv}>
               ดาวน์โหลด CSV
             </Button>

@@ -1,6 +1,6 @@
 # Thai Quotation Agent
 
-An [eve](https://eve.dev) agent that drafts Thai and English quotations from a customer's message, priced from the shop's own catalog, and issues one only after a person approves. It is a working example of [`@eve-thai-quotation-extension/eve`](https://github.com/mintelligence-dev/eve-thai-quotation-extension/tree/main/packages/eve): the agent was made with `eve init`, the quotation tools were added with `eve add`, and everything else here is the web page and the Telegram channel around them.
+An [eve](https://eve.dev) agent that drafts Thai and English quotations from a customer's message, priced from the shop's own catalog, and issues one only after a person approves. It is a working example of [`@eve-thai-quotation-extension/eve`](https://github.com/mintelligence-dev/eve-thai-quotation-extension/tree/main/packages/eve): the agent was made with `eve init`, the quotation tools were added with `eve add`, and everything else here is the web page and the Telegram and LINE channels around them.
 
 Live: <https://thai-quotation-agent.vercel.app> · Telegram: [@thai_quotation_bot](https://t.me/thai_quotation_bot) (a test bot)
 
@@ -9,8 +9,10 @@ Live: <https://thai-quotation-agent.vercel.app> · Telegram: [@thai_quotation_bo
 | Where | What happens |
 |---|---|
 | **Web, steps 1–2** (`/`) | Choose a catalog (the shop's, a sample, or upload a CSV), paste the customer's message, choose "AI" or "no AI", and get a draft. |
-| **Web, steps 3–4** (`/q/<token>`) | Check each line, change the item or quantity, add or remove lines, set VAT and the document details, tick "I checked", approve. Then print or save as PDF, or download CSV. |
-| **Telegram** | Send the customer's message to the bot. It replies with the draft, asks about unclear lines, gives the link to the same draft on the web, and shows Approve / Deny buttons before it issues. |
+| **Web, steps 3–4** (`/q/<token>`) | Check each line, change the item or quantity, add or remove lines, set VAT and the document details, tick "I checked", approve. Then download the PDF, print, or download CSV. |
+| **Telegram** | Send the customer's message to the bot. It replies with the draft, asks about unclear lines, gives the link to the same draft on the web, and shows Approve / Deny buttons before it issues. Once approved, the quotation arrives in the chat as a PDF file. |
+| **LINE** | The same conversation with a LINE Official Account. Approve / Deny is a card, and the approved quotation is a card with a button that opens its PDF (LINE bots cannot send files). |
+| **PDF** (`/q/<token>/<quote no>.pdf`) | The approved quotation as an A4 PDF, made on the server with headless Chromium from the same page a person prints, so Thai text is laid out correctly. A draft that is not approved has no PDF. |
 | **Shop catalog** (`/catalog`) | See every item, change a price, replace the whole catalog with a CSV, download it, undo the last change. Needs the admin password. |
 | **Shop catalog in Telegram** | An admin sends a `.csv` file to the bot, or `/price <sku> <price>`. `/catalog` shows the status, `/myid` shows your Telegram user id. |
 
@@ -20,16 +22,19 @@ Prices always come from a catalog. The model reads messages; it never writes a p
 
 ```
 Web page ───────────┐
-                    ├─→ agent (model reads the message) ─→ quotation tools ─→ draft in storage, with a link
-Telegram ───────────┘                                                              │
+Telegram ───────────┼─→ agent (model reads the message) ─→ quotation tools ─→ draft in storage, with a link
+LINE ───────────────┘                                                              │
                                               draft page on the web  ←─────────────┘
                                               (edits and approval, no model)
+                                              approved → PDF at /q/<token>/<quote no>.pdf → sent to the chat
 ```
 
 - `agent/extensions/quotation.ts` mounts the extension. `quotation.config.ts` holds its settings, shared with the web app.
 - `quotation.desk.ts` opens the extension's `desk`: the same rules as the tools, for code that works on a draft without a model.
 - `apps/web` is the Next.js app (Mintel UI theme). "AI" mode calls the agent from the server; "no AI" mode uses the built-in rules and costs nothing.
-- `agent/channels/telegram.ts` is the Telegram channel, with the admin commands.
+- `agent/channels/telegram.ts` is the Telegram channel, with the admin commands. After `issue`, it uploads the quotation's PDF to the chat.
+- `agent/channels/line.ts` is the LINE channel: Chat SDK with Mintel's [`@m-intelligence/chat-adapter-line`](https://github.com/mintelligence-dev/chat-adapter-line). After `issue`, it adds a card that opens the PDF to the agent's reply.
+- `apps/web/app/q/[token]/[file]/route.ts` serves the PDF; `apps/web/lib/pdf.ts` prints the page with headless Chromium (`@sparticuz/chromium` on Vercel, your own Chrome locally, or `CHROME_PATH`).
 - Drafts and stored catalogs live in a private Vercel Blob store in production, and in `.data/` on your machine.
 
 ## Run it locally
@@ -58,9 +63,9 @@ The button copies this folder into a new repository in your GitHub account and c
 2. **creates a private Blob store** and connects it, which sets `BLOB_READ_WRITE_TOKEN`. Drafts and the shop's catalog are kept there;
 3. **builds and deploys** the web page and the agent together in one project (`vercel.ts`).
 
-Telegram is optional and added afterwards (see [Telegram](#telegram)).
+Telegram and LINE are optional and added afterwards (see [Telegram](#telegram) and [LINE](#line)).
 
-ปุ่มนี้คัดลอกโฟลเดอร์นี้ไปเป็น repo ใหม่ใน GitHub ของคุณ สร้างโปรเจกต์บน Vercel ให้กรอกรหัสผ่านหน้าแคตตาล็อกและ key ของ AI Gateway สร้าง Blob store แบบ private สำหรับเก็บร่างใบเสนอราคาและแคตตาล็อก แล้ว deploy หน้าเว็บกับ agent พร้อมกัน ส่วน Telegram เพิ่มทีหลังได้
+ปุ่มนี้คัดลอกโฟลเดอร์นี้ไปเป็น repo ใหม่ใน GitHub ของคุณ สร้างโปรเจกต์บน Vercel ให้กรอกรหัสผ่านหน้าแคตตาล็อกและ key ของ AI Gateway สร้าง Blob store แบบ private สำหรับเก็บร่างใบเสนอราคาและแคตตาล็อก แล้ว deploy หน้าเว็บกับ agent พร้อมกัน ส่วน Telegram และ LINE เพิ่มทีหลังได้
 
 ### Environment variables
 
@@ -72,6 +77,9 @@ Telegram is optional and added afterwards (see [Telegram](#telegram)).
 | `TELEGRAM_BOT_TOKEN` | for Telegram | The bot's token. | [@BotFather](https://t.me/BotFather). |
 | `TELEGRAM_WEBHOOK_SECRET_TOKEN` | for Telegram | Any long random string. Requests from Telegram without it are refused. | `openssl rand -hex 32` |
 | `QUOTATION_ADMIN_TELEGRAM_IDS` | for catalog changes in Telegram | Comma-separated Telegram user ids allowed to change prices from the bot. Nobody can until this is set. | Send `/myid` to the bot. |
+| `LINE_CHANNEL_SECRET` | for LINE | Checks that each webhook really comes from LINE. | LINE Developers Console → your Messaging API channel → Basic settings. |
+| `LINE_CHANNEL_ACCESS_TOKEN` | for LINE | Sends the bot's replies. | The same channel → Messaging API → Channel access token (long-lived). |
+| `REDIS_URL` | for LINE in production | Keeps LINE reply tokens, conversations and pending approvals between function calls. Without it they live in memory and a cold start loses them. | A Redis from the [Vercel Marketplace](https://vercel.com/marketplace) (Upstash, Redis Cloud) connected to the project. |
 | `QUOTATION_WEB_URL` | only with a custom domain | The address draft links are built from. | Defaults to the project's production URL. |
 
 | ตัวแปร | ทำอะไร |
@@ -80,7 +88,9 @@ Telegram is optional and added afterwards (see [Telegram](#telegram)).
 | `AI_GATEWAY_API_KEY` | key ของโมเดลสำหรับโหมด "ใช้ AI" **ใครเปิดหน้าเว็บได้ก็ใช้โหมดนี้ได้** จึงควรตั้งงบของ key ไว้ |
 | `BLOB_READ_WRITE_TOKEN` | ที่เก็บร่างใบเสนอราคาและแคตตาล็อก แบบ private ปุ่มสร้างให้ |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_WEBHOOK_SECRET_TOKEN` / `QUOTATION_ADMIN_TELEGRAM_IDS` | เฉพาะเมื่อใช้ Telegram: token ของ bot, รหัสลับของ webhook และรายชื่อคนที่แก้ราคาผ่าน bot ได้ |
-| `QUOTATION_WEB_URL` | ใช้เมื่อมีโดเมนของตัวเอง เป็นที่อยู่ที่ใช้สร้างลิงก์ร่างใบเสนอราคา |
+| `LINE_CHANNEL_SECRET` / `LINE_CHANNEL_ACCESS_TOKEN` | เฉพาะเมื่อใช้ LINE: รหัสลับที่ใช้ตรวจว่า webhook มาจาก LINE จริง และ token สำหรับส่งข้อความตอบ |
+| `REDIS_URL` | ควรตั้งเมื่อใช้ LINE บน production เก็บ reply token บทสนทนา และปุ่มอนุมัติที่ยังรออยู่ ถ้าไม่ตั้ง ข้อมูลอยู่ในหน่วยความจำและหายเมื่อ function เริ่มใหม่ |
+| `QUOTATION_WEB_URL` | ใช้เมื่อมีโดเมนของตัวเอง เป็นที่อยู่ที่ใช้สร้างลิงก์ร่างใบเสนอราคาและลิงก์ PDF |
 
 To change a value later: `vercel env add <NAME> production`, then redeploy.
 
@@ -95,6 +105,14 @@ curl -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
   -H "Content-Type: application/json" \
   -d '{"url":"https://<your-domain>/eve/v1/telegram","secret_token":"'"$TELEGRAM_WEBHOOK_SECRET_TOKEN"'","allowed_updates":["message","callback_query"]}'
 ```
+
+### LINE
+
+1. In the [LINE Developers Console](https://developers.line.biz/console/), create a **Messaging API** channel for a LINE Official Account. Use a channel of its own: a channel has one webhook URL.
+2. Set `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN` and `REDIS_URL`, then redeploy.
+3. In the channel's Messaging API tab, set the webhook URL to `https://<your-domain>/eve/v1/line`, turn on **Use webhook**, and turn off **Auto-reply messages** in the LINE Official Account Manager so only the agent answers.
+
+In a one-to-one chat every message goes to the agent; in a group the bot answers only when it is mentioned. Catalog admin commands are Telegram-only.
 
 The starting catalog is `data/starter-catalog.ts` (the same items as `data/catalog.csv`). After deploying, replace it on `/catalog` or by sending a CSV to the bot; you do not need to redeploy to change prices.
 
@@ -113,9 +131,9 @@ npx eve deploy --yes
 Read this before you put real prices or customers into a deployment.
 
 - **Anyone with the address** can make drafts in both modes, and can upload a catalog for their own draft. "AI" mode spends model credit, so set a capped key.
-- **Anyone with a draft's link** can read that draft, change it, and approve it. There is no sign-in on draft pages. Links are unguessable (128 random bits) and stop working after 30 days, but treat a link like the document itself.
+- **Anyone with a draft's link** can read that draft, change it, and approve it. The PDF link contains the draft's link, so whoever gets the PDF link can also open the approved quotation's page (it can no longer be changed). There is no sign-in on draft pages. Links are unguessable (128 random bits) and stop working after 30 days, but treat a link like the document itself.
 - **The shop's catalog** can be changed only with the admin password on the web, or by the listed admins in a private Telegram chat.
-- **In Telegram**, the person talking to the bot approves their own quotation (`approval: { by: "requester" }`). That suits a bot your own staff use. For a bot customers talk to, switch to `{ by: "approvers", principals: [...] }` in `agent/extensions/quotation.ts`.
+- **In Telegram and LINE**, the person talking to the bot approves their own quotation (`approval: { by: "requester" }`); in a LINE group, only the member who asked can approve. That suits a bot your own staff use. For a bot customers talk to, switch to `{ by: "approvers", principals: [...] }` in `agent/extensions/quotation.ts`.
 - **The agent itself** is not open to browsers in production. The web page reaches it from the server, and only to make a draft.
 - Two people changing the same draft at the same moment can overwrite each other.
 
@@ -125,11 +143,14 @@ On the deployed site, in a browser: a mixed Thai and English message in "AI" mod
 
 Locally: "no AI" mode gave the same lines, statuses and questions as the earlier web demo on its samples; the item picker (close matches, catalog search, adding a line) and the date picker on a draft; changing a price on `/catalog`; the storage layer against the real private Blob store.
 
-Not tested: a real conversation with the Telegram bot on the deployment, the Telegram admin commands as a real admin, uploading a CSV file through the button, printing, the downloaded CSV, phones, dark mode on the reworked pages, and the spending cap actually stopping requests.
+Locally, with LINE's and Telegram's APIs answered by a local stand-in and a real model: a LINE message produced a draft; "issue" showed the Approve / Deny card; Approve issued the quotation and the reply carried a short message plus the card with the PDF button, in one reply; a webhook with a wrong signature got 401. On Telegram, Approve issued the quotation and the bot uploaded the PDF (`sendDocument`) with a caption. The PDF route returns the A4 PDF for an approved quotation and 404 for a draft that is not approved; the PDF was checked by eye for Thai tone marks and vowels.
+
+Not tested: a real LINE Official Account, the deployed PDF route on Vercel (Chromium cold start and memory), a real conversation with the Telegram bot on the deployment, the Telegram admin commands as a real admin, uploading a CSV file through the button, printing, the downloaded CSV, phones, dark mode on the reworked pages, and the spending cap actually stopping requests.
 
 ## Known gaps
 
-- No PDF is generated on the server, so the bot sends the quotation as text, not as a file.
+- LINE cannot receive files from a bot, so on LINE the PDF opens from a button rather than arriving as a file.
+- The PDF is made again on each request (a few seconds when Chromium starts cold); it is not stored.
 - An approved quotation cannot be reopened.
 
 ## License
