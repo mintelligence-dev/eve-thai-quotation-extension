@@ -1,4 +1,4 @@
-# @eve-thai-quotation-extension/eve
+# @mintelligence/eve-thai-quotation
 
 > Let an [eve](https://eve.dev) agent prepare quotations from a customer's message, in Thai or English, priced from your own catalog and issued only after a person approves.
 
@@ -42,11 +42,11 @@ It also adds instructions that tell the agent how to use them: never state a pri
 In an agent made with `eve init` (Node 24+, eve 1.1 or later):
 
 ```bash
-npm install @eve-thai-quotation-extension/eve
+npm install @mintelligence/eve-thai-quotation
 ```
 
 ```ts title="agent/extensions/quotation.ts"
-import quotation from "@eve-thai-quotation-extension/eve";
+import quotation from "@mintelligence/eve-thai-quotation";
 
 export default quotation({
   catalog: { path: "data/catalog.csv" },
@@ -58,7 +58,7 @@ export default quotation({
 The file name is the tool prefix: `quotation.ts` gives `quotation__draft`. `eve add` installs the package and writes this file and a sample catalog for you:
 
 ```bash
-eve add https://cdn.jsdelivr.net/npm/@eve-thai-quotation-extension/eve/r/quotation.json
+eve add https://cdn.jsdelivr.net/npm/@mintelligence/eve-thai-quotation/r/quotation.json
 ```
 
 ### Settings
@@ -101,7 +101,7 @@ With `sharing`, `issue` also returns `documentUrl`, `<baseUrl>/q/<token>/<quote 
 The page is yours to build; [`examples/thai-quotation-agent`](../../examples/thai-quotation-agent) is a complete one, with Telegram and LINE channels beside it. The `desk` export gives a page the same rules the tools use, with no model involved:
 
 ```ts
-import { openDesk } from "@eve-thai-quotation-extension/eve/desk";
+import { openDesk } from "@mintelligence/eve-thai-quotation/desk";
 
 const desk = openDesk({ catalog, storage: { dir: ".data/drafts" }, sellerName: "..." });
 
@@ -151,7 +151,7 @@ Shared drafts and the `desk` export (0.2.0) were run with a Next.js page beside 
 
 - **สถานะ:** เวอร์ชัน 0.1 ยังไม่ได้เผยแพร่บน npm ทดสอบครบ flow กับ agent ในเครื่องบน eve 1.1.0 แล้ว แต่ยังไม่ได้ deploy และยังไม่ได้ลองกับ LINE หรือ Slack
 - **เครื่องมือที่ได้:** `draft` (ร่างจากข้อความ) · `search` (ค้นแคตตาล็อก) · `revise` (แก้ตามคำตอบลูกค้า) · `issue` (ออกใบเสนอราคา ต้องอนุมัติก่อน)
-- **ติดตั้ง:** `npm install @eve-thai-quotation-extension/eve` แล้วสร้างไฟล์ `agent/extensions/quotation.ts` ตามตัวอย่างด้านบน
+- **ติดตั้ง:** `npm install @mintelligence/eve-thai-quotation` แล้วสร้างไฟล์ `agent/extensions/quotation.ts` ตามตัวอย่างด้านบน
 - **ต้องเลือกผู้อนุมัติเอง:** ถ้าลูกค้าเป็นคนคุยกับ agent ให้ใช้ `approvers` และระบุรายชื่อพนักงาน อย่าใช้ `requester` เพราะจะเท่ากับให้ลูกค้าอนุมัติใบเสนอราคาของตัวเอง
 
 ## License

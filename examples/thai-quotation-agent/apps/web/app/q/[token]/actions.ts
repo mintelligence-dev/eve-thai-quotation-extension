@@ -1,6 +1,6 @@
 "use server";
 
-import type { DeskDraft, DocumentDetails, ItemView, Revision } from "@eve-thai-quotation-extension/eve/desk";
+import type { DeskDraft, DocumentDetails, ItemView, Revision } from "@mintelligence/eve-thai-quotation/desk";
 
 import { desk } from "@/lib/desk";
 

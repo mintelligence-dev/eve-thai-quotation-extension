@@ -3,7 +3,7 @@
  * uses, for code that works on them without a model (the web pages, the Telegram admin
  * commands). Server only: it reads files.
  */
-import { openDesk } from "@eve-thai-quotation-extension/eve/desk";
+import { openDesk } from "@mintelligence/eve-thai-quotation/desk";
 
 import { quotationConfig } from "./quotation.config";
 

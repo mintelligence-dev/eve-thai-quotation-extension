@@ -1,6 +1,6 @@
 "use client";
 
-import type { DeskDraft, DocumentDetails, ItemView, LineView, Revision } from "@eve-thai-quotation-extension/eve/desk";
+import type { DeskDraft, DocumentDetails, ItemView, LineView, Revision } from "@mintelligence/eve-thai-quotation/desk";
 import { CheckIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 

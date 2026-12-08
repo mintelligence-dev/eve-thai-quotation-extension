@@ -1,5 +1,5 @@
 {
-  "name": "@eve-thai-quotation-extension/eve",
+  "name": "@mintelligence/eve-thai-quotation",
   "version": "0.3.0",
   "description": "eve extension: draft Thai and English quotations from a customer message, priced from your own catalog, issued only after a person approves.",
   "keywords": [
@@ -48,7 +48,7 @@
     "typecheck": "tsc"
   },
   "dependencies": {
-    "@eve-thai-quotation-extension/core": "0.1.1",
+    "@mintelligence/eve-thai-quotation-core": "0.1.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -68,5 +68,8 @@
     "@vercel/blob": {
       "optional": true
     }
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

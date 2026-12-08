@@ -1,6 +1,6 @@
 # Thai Quotation Agent
 
-An [eve](https://eve.dev) agent that drafts Thai and English quotations from a customer's message, priced from the shop's own catalog, and issues one only after a person approves. It is a working example of [`@eve-thai-quotation-extension/eve`](https://github.com/mintelligence-dev/eve-thai-quotation-extension/tree/main/packages/eve): the agent was made with `eve init`, the quotation tools were added with `eve add`, and everything else here is the web page and the Telegram and LINE channels around them.
+An [eve](https://eve.dev) agent that drafts Thai and English quotations from a customer's message, priced from the shop's own catalog, and issues one only after a person approves. It is a working example of [`@mintelligence/eve-thai-quotation`](https://github.com/mintelligence-dev/eve-thai-quotation-extension/tree/main/packages/eve): the agent was made with `eve init`, the quotation tools were added with `eve add`, and everything else here is the web page and the Telegram and LINE channels around them.
 
 Live: <https://thai-quotation-agent.vercel.app> · Telegram: [@thai_quotation_bot](https://t.me/thai_quotation_bot) (a test bot)
 

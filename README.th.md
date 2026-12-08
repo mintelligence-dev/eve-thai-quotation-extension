@@ -4,9 +4,11 @@
 
 [![CI](https://github.com/mintelligence-dev/eve-thai-quotation-extension/actions/workflows/ci.yml/badge.svg)](https://github.com/mintelligence-dev/eve-thai-quotation-extension/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![core](https://img.shields.io/npm/v/@eve-thai-quotation-extension/core?label=core)](https://www.npmjs.com/package/@eve-thai-quotation-extension/core)
-[![eve](https://img.shields.io/npm/v/@eve-thai-quotation-extension/eve?label=eve)](https://www.npmjs.com/package/@eve-thai-quotation-extension/eve)
+[![core](https://img.shields.io/npm/v/@mintelligence/eve-thai-quotation-core?label=core)](https://www.npmjs.com/package/@mintelligence/eve-thai-quotation-core)
+[![eve](https://img.shields.io/npm/v/@mintelligence/eve-thai-quotation?label=eve)](https://www.npmjs.com/package/@mintelligence/eve-thai-quotation)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+
+> เปลี่ยนชื่อแพ็กเกจแล้ว: `@eve-thai-quotation-extension/eve` เป็น `@mintelligence/eve-thai-quotation` และ `@eve-thai-quotation-extension/core` เป็น `@mintelligence/eve-thai-quotation-core` ดู[บันทึกการเปลี่ยนแปลง](CHANGELOG.md)
 
 [English](README.md) · **ภาษาไทย**
 
@@ -21,7 +23,7 @@
 | | คืออะไร | ใช้ได้ที่ไหน | ลองใช้ |
 |---|---|---|---|
 | [`packages/eve`](packages/eve) | extension สำหรับ agent ที่สร้างด้วย [eve](https://eve.dev): เครื่องมือร่าง ค้นหา แก้ไข และออกใบเสนอราคา โดยต้องอนุมัติก่อนออก | ทุกช่องทางที่ agent ของคุณมี เช่น Telegram, Slack, แชตบนเว็บ | `eve add` (ดู[เริ่มใช้งาน](#เริ่มใช้งาน)) |
-| [`packages/core`](packages/core) | ตัวกฎล้วน ๆ: นำเข้าแคตตาล็อก จับคู่สินค้าไทยและอังกฤษ ตรวจร่าง คิดราคา ไม่ผูกกับ framework ใด | โปรเจกต์ TypeScript ใดก็ได้ | `npm install @eve-thai-quotation-extension/core` |
+| [`packages/core`](packages/core) | ตัวกฎล้วน ๆ: นำเข้าแคตตาล็อก จับคู่สินค้าไทยและอังกฤษ ตรวจร่าง คิดราคา ไม่ผูกกับ framework ใด | โปรเจกต์ TypeScript ใดก็ได้ | `npm install @mintelligence/eve-thai-quotation-core` |
 | [`examples/thai-quotation-agent`](examples/thai-quotation-agent) | agent ตัวอย่างที่ใช้ extension ครบชุด: หน้าเว็บกับ bot Telegram ทำงานกับร่างและแคตตาล็อกชุดเดียวกัน | เว็บและ Telegram | [thai-quotation-agent.vercel.app](https://thai-quotation-agent.vercel.app) · [deploy ของคุณเอง](examples/thai-quotation-agent#deploy-to-vercel) |
 ทั้งสามส่วนคิดราคาด้วยโค้ดชุดเดียวกันใน `packages/core`
 
@@ -51,7 +53,7 @@
 ต้องใช้ Node 24 ขึ้นไป และมีโปรเจกต์ eve (`npx eve@latest init my-agent`)
 
 ```bash
-eve add https://cdn.jsdelivr.net/npm/@eve-thai-quotation-extension/eve/r/quotation.json
+eve add https://cdn.jsdelivr.net/npm/@mintelligence/eve-thai-quotation/r/quotation.json
 ```
 
 คำสั่งนี้ติดตั้ง package และเขียนไฟล์ `agent/extensions/quotation.ts` กับแคตตาล็อกตัวอย่าง `data/catalog.csv` ให้ ใส่แคตตาล็อกของคุณ กำหนดว่าใครอนุมัติได้ แล้ว agent จะเสนอราคาได้ในทุกช่องทางที่มี รายละเอียดการตั้งค่า กฎการอนุมัติ และข้อจำกัด อยู่ใน [README ของ extension](packages/eve) (ภาษาอังกฤษ)
@@ -61,11 +63,11 @@ eve add https://cdn.jsdelivr.net/npm/@eve-thai-quotation-extension/eve/r/quotati
 ### ใช้กฎในโค้ดของคุณเอง
 
 ```bash
-npm install @eve-thai-quotation-extension/core
+npm install @mintelligence/eve-thai-quotation-core
 ```
 
 ```ts
-import { buildDraft, canApprove, parseCatalogCsv, priceQuotation } from "@eve-thai-quotation-extension/core";
+import { buildDraft, canApprove, parseCatalogCsv, priceQuotation } from "@mintelligence/eve-thai-quotation-core";
 
 const { items: catalog, errors } = parseCatalogCsv(csvText);
 const draft = await buildDraft({ inquiry: "ขอราคาท่อฟ้า 4 หุน 50 เส้น กับ breaker 20A 6 ตัว", catalog });
@@ -75,7 +77,7 @@ if (canApprove(draft, catalog).ok) {
 }
 ```
 
-ถ้าไม่ใช้ AI `buildDraft` จะอ่านข้อความด้วยกฎที่มีในตัว ถ้าจะใช้ AI ให้ส่ง `createLlmExtractor` และ `createLlmSelector` จาก `@eve-thai-quotation-extension/core/llm`
+ถ้าไม่ใช้ AI `buildDraft` จะอ่านข้อความด้วยกฎที่มีในตัว ถ้าจะใช้ AI ให้ส่ง `createLlmExtractor` และ `createLlmSelector` จาก `@mintelligence/eve-thai-quotation-core/llm`
 
 ### รันตัวอย่าง
 

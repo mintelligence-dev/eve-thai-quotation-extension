@@ -3,8 +3,8 @@
  * after a person approves it. The extension's `issue` tool returns `documentUrl` when drafts are
  * shared; the web page (apps/web) serves the PDF there.
  */
-import { formatAmount } from "@eve-thai-quotation-extension/core";
-import { issue } from "@eve-thai-quotation-extension/eve/tools";
+import { formatAmount } from "@mintelligence/eve-thai-quotation-core";
+import { issue } from "@mintelligence/eve-thai-quotation/tools";
 import { call } from "eve/events";
 import { toolResultFrom } from "eve/tools";
 

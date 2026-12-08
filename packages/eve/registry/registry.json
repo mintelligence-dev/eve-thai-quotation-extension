@@ -8,7 +8,7 @@
       "type": "registry:item",
       "title": "Thai quotation",
       "description": "Draft quotations from a customer's message, priced from your own catalog and issued only after a person approves.",
-      "dependencies": ["@eve-thai-quotation-extension/eve@{{version}}"],
+      "dependencies": ["@mintelligence/eve-thai-quotation@{{version}}"],
       "files": [
         {
           "path": "quotation/quotation.ts",

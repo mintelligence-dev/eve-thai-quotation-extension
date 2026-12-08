@@ -1,4 +1,4 @@
-import { parseCatalogCsv, type CatalogItem } from "@eve-thai-quotation-extension/core";
+import { parseCatalogCsv, type CatalogItem } from "@mintelligence/eve-thai-quotation-core";
 
 export type CatalogSource = { csv: string } | { url: string } | { path: string };
 

@@ -1,5 +1,5 @@
-import { bahtText, formatAmount, formatVatRate } from "@eve-thai-quotation-extension/core";
-import type { IssuedQuotation } from "@eve-thai-quotation-extension/eve/desk";
+import { bahtText, formatAmount, formatVatRate } from "@mintelligence/eve-thai-quotation-core";
+import type { IssuedQuotation } from "@mintelligence/eve-thai-quotation/desk";
 
 const thaiDate = (iso: string) =>
   new Date(`${iso}T00:00:00+07:00`).toLocaleDateString("th-TH", {

@@ -12,7 +12,7 @@ import {
   parseCatalogCsv,
   type CatalogItem,
   type QuotationSettings,
-} from "@eve-thai-quotation-extension/core";
+} from "@mintelligence/eve-thai-quotation-core";
 
 import { loadCatalog, type CatalogSource } from "./catalog";
 import {

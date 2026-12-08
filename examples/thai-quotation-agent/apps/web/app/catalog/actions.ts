@@ -1,6 +1,6 @@
 "use server";
 
-import type { ShopCatalog } from "@eve-thai-quotation-extension/eve/desk";
+import type { ShopCatalog } from "@mintelligence/eve-thai-quotation/desk";
 
 import { requireAdmin, signInAdmin } from "@/lib/admin";
 import { desk } from "@/lib/desk";

@@ -1,4 +1,4 @@
-import quotation from "@eve-thai-quotation-extension/eve";
+import quotation from "@mintelligence/eve-thai-quotation";
 
 import { quotationConfig } from "../../quotation.config";
 

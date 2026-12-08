@@ -1,5 +1,5 @@
 {
-  "name": "@eve-thai-quotation-extension/core",
+  "name": "@mintelligence/eve-thai-quotation-core",
   "version": "0.1.1",
   "description": "Thai and English quotation drafting: catalog import, item matching, review rules and pricing in integer satang. No framework, no runtime dependencies.",
   "keywords": ["quotation", "thai", "catalog", "pricing", "vat", "baht"],
@@ -30,5 +30,6 @@
     "ai": { "optional": true },
     "zod": { "optional": true }
   },
-  "engines": { "node": ">=20" }
+  "engines": { "node": ">=20" },
+  "publishConfig": { "access": "public" }
 }
