@@ -133,7 +133,7 @@ Read this before you put real prices or customers into a deployment.
 - **Anyone with the address** can make drafts in both modes, and can upload a catalog for their own draft. "AI" mode spends model credit, so set a capped key.
 - **Anyone with a draft's link** can read that draft, change it, and approve it. The PDF link contains the draft's link, so whoever gets the PDF link can also open the approved quotation's page (it can no longer be changed). There is no sign-in on draft pages. Links are unguessable (128 random bits) and stop working after 30 days, but treat a link like the document itself.
 - **The shop's catalog** can be changed only with the admin password on the web, or by the listed admins in a private Telegram chat.
-- **In Telegram and LINE**, the person talking to the bot approves their own quotation (`approval: { by: "requester" }`); in a LINE group, only the member who asked can approve. That suits a bot your own staff use. For a bot customers talk to, switch to `{ by: "approvers", principals: [...] }` in `agent/extensions/quotation.ts`.
+- **In Telegram and LINE**, the person talking to the bot approves their own quotation (`approval: { by: "requester" }`). The LINE channel resumes an approval as the member who pressed the button, so the same rule applies in a LINE group. That suits a bot your own staff use. For a bot customers talk to, switch to `{ by: "approvers", principals: [...] }` in `agent/extensions/quotation.ts`.
 - **The agent itself** is not open to browsers in production. The web page reaches it from the server, and only to make a draft.
 - Two people changing the same draft at the same moment can overwrite each other.
 
@@ -145,7 +145,7 @@ Locally: "no AI" mode gave the same lines, statuses and questions as the earlier
 
 Locally, with LINE's and Telegram's APIs answered by a local stand-in and a real model: a LINE message produced a draft; "issue" showed the Approve / Deny card; Approve issued the quotation and the reply carried a short message plus the card with the PDF button, in one reply; a webhook with a wrong signature got 401. On Telegram, Approve issued the quotation and the bot uploaded the PDF (`sendDocument`) with a caption. The PDF route returns the A4 PDF for an approved quotation and 404 for a draft that is not approved; the PDF was checked by eye for Thai tone marks and vowels.
 
-Not tested: a real LINE Official Account, the deployed PDF route on Vercel (Chromium cold start and memory), a real conversation with the Telegram bot on the deployment, the Telegram admin commands as a real admin, uploading a CSV file through the button, printing, the downloaded CSV, phones, dark mode on the reworked pages, and the spending cap actually stopping requests.
+Not tested: a real LINE Official Account, approval by another member in a LINE group, the deployed PDF route on Vercel (Chromium cold start and memory), a real conversation with the Telegram bot on the deployment, the Telegram admin commands as a real admin, uploading a CSV file through the button, printing, the downloaded CSV, phones, dark mode on the reworked pages, and the spending cap actually stopping requests.
 
 ## Known gaps
 

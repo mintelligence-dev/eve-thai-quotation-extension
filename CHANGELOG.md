@@ -18,7 +18,7 @@ Changes that matter to people who install the packages or run the apps. The form
 
 ## eve 0.3.0 (unreleased)
 
-`@eve-thai-quotation-extension/eve`. Nothing changes for an agent that does not turn `sharing` on.
+`@eve-thai-quotation-extension/eve`. Built with eve 1.4.0, so it needs eve 1.4 or later (0.2.0 needed 1.1). Nothing else changes for an agent that does not turn `sharing` on.
 
 ### Added
 - With `sharing`, `issue` returns `documentUrl`: `<baseUrl>/q/<token>/<quote no>.pdf`, where the web page serves the issued quotation as a PDF.

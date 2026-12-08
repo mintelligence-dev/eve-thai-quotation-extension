@@ -34,6 +34,10 @@ export async function pagePdf(url: URL): Promise<Uint8Array> {
   try {
     const page = await browser.newPage();
     await page.emulateMediaType("print");
+    // A preview deployment sits behind Vercel Authentication; with Protection Bypass for
+    // Automation turned on, its secret lets Chromium open the page there too.
+    const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+    if (bypass) await page.setExtraHTTPHeaders({ "x-vercel-protection-bypass": bypass });
     const response = await page.goto(url.href, { waitUntil: "networkidle0", timeout: 30_000 });
     if (!response?.ok()) throw new Error(`The page answered ${response?.status() ?? "nothing"}.`);
     // The document's face (Sarabun) is a web font: lay out only once it has loaded.
