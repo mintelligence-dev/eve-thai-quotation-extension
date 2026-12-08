@@ -20,8 +20,6 @@
     "dev:all": "vercel dev --local"
   },
   "dependencies": {
-    "@chat-adapter/state-memory": "^4.45.0",
-    "@chat-adapter/state-redis": "^4.45.0",
     "@eve-thai-quotation-extension/core": "^0.1.1",
     "@eve-thai-quotation-extension/eve": "^0.2.0",
     "@m-intelligence/chat-adapter-line": "^0.3.0",

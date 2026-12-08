@@ -9,6 +9,9 @@ export default await withEve({
     },
   },
   routes: [
+    // The LINE channel's webhook is a custom channel route, which withEve does not publish by
+    // itself: send it to the agent's service.
+    { src: "^/line/webhook$", destination: { type: "service", service: "eve" } },
     { src: "^(.*)$", destination: { type: "service", service: "web" } },
   ],
 });

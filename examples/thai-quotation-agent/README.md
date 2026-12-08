@@ -33,7 +33,7 @@ LINE ───────────────┘                           
 - `quotation.desk.ts` opens the extension's `desk`: the same rules as the tools, for code that works on a draft without a model.
 - `apps/web` is the Next.js app (Mintel UI theme). "AI" mode calls the agent from the server; "no AI" mode uses the built-in rules and costs nothing.
 - `agent/channels/telegram.ts` is the Telegram channel, with the admin commands. After `issue`, it uploads the quotation's PDF to the chat.
-- `agent/channels/line.ts` is the LINE channel: Chat SDK with Mintel's [`@m-intelligence/chat-adapter-line`](https://github.com/mintelligence-dev/chat-adapter-line). After `issue`, it adds a card that opens the PDF to the agent's reply.
+- `agent/channels/line.ts` is the LINE channel, an eve channel of its own (`defineChannel`) like eve's Telegram channel: LINE's reply token and the conversation are kept in the eve session, so it needs no Redis or other store. The LINE parts (signature check, Markdown to Flex, the API client) come from Mintel's [`@m-intelligence/chat-adapter-line`](https://github.com/mintelligence-dev/chat-adapter-line). After `issue`, it adds a card that opens the PDF to the agent's reply.
 - `apps/web/app/q/[token]/[file]/route.ts` serves the PDF; `apps/web/lib/pdf.ts` prints the page with headless Chromium (`@sparticuz/chromium` on Vercel, your own Chrome locally, or `CHROME_PATH`).
 - Drafts and stored catalogs live in a private Vercel Blob store in production, and in `.data/` on your machine.
 
@@ -79,7 +79,6 @@ Telegram and LINE are optional and added afterwards (see [Telegram](#telegram) a
 | `QUOTATION_ADMIN_TELEGRAM_IDS` | for catalog changes in Telegram | Comma-separated Telegram user ids allowed to change prices from the bot. Nobody can until this is set. | Send `/myid` to the bot. |
 | `LINE_CHANNEL_SECRET` | for LINE | Checks that each webhook really comes from LINE. | LINE Developers Console → your Messaging API channel → Basic settings. |
 | `LINE_CHANNEL_ACCESS_TOKEN` | for LINE | Sends the bot's replies. | The same channel → Messaging API → Channel access token (long-lived). |
-| `REDIS_URL` | for LINE in production | Keeps LINE reply tokens, conversations and pending approvals between function calls. Without it they live in memory and a cold start loses them. | A Redis from the [Vercel Marketplace](https://vercel.com/marketplace) (Upstash, Redis Cloud) connected to the project. |
 | `QUOTATION_WEB_URL` | only with a custom domain | The address draft links are built from. | Defaults to the project's production URL. |
 
 | ตัวแปร | ทำอะไร |
@@ -88,8 +87,7 @@ Telegram and LINE are optional and added afterwards (see [Telegram](#telegram) a
 | `AI_GATEWAY_API_KEY` | key ของโมเดลสำหรับโหมด "ใช้ AI" **ใครเปิดหน้าเว็บได้ก็ใช้โหมดนี้ได้** จึงควรตั้งงบของ key ไว้ |
 | `BLOB_READ_WRITE_TOKEN` | ที่เก็บร่างใบเสนอราคาและแคตตาล็อก แบบ private ปุ่มสร้างให้ |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_WEBHOOK_SECRET_TOKEN` / `QUOTATION_ADMIN_TELEGRAM_IDS` | เฉพาะเมื่อใช้ Telegram: token ของ bot, รหัสลับของ webhook และรายชื่อคนที่แก้ราคาผ่าน bot ได้ |
-| `LINE_CHANNEL_SECRET` / `LINE_CHANNEL_ACCESS_TOKEN` | เฉพาะเมื่อใช้ LINE: รหัสลับที่ใช้ตรวจว่า webhook มาจาก LINE จริง และ token สำหรับส่งข้อความตอบ |
-| `REDIS_URL` | ควรตั้งเมื่อใช้ LINE บน production เก็บ reply token บทสนทนา และปุ่มอนุมัติที่ยังรออยู่ ถ้าไม่ตั้ง ข้อมูลอยู่ในหน่วยความจำและหายเมื่อ function เริ่มใหม่ |
+| `LINE_CHANNEL_SECRET` / `LINE_CHANNEL_ACCESS_TOKEN` | เฉพาะเมื่อใช้ LINE: รหัสลับที่ใช้ตรวจว่า webhook มาจาก LINE จริง และ token สำหรับส่งข้อความตอบ ไม่ต้องมี Redis |
 | `QUOTATION_WEB_URL` | ใช้เมื่อมีโดเมนของตัวเอง เป็นที่อยู่ที่ใช้สร้างลิงก์ร่างใบเสนอราคาและลิงก์ PDF |
 
 To change a value later: `vercel env add <NAME> production`, then redeploy.
@@ -109,10 +107,10 @@ curl -X POST "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
 ### LINE
 
 1. In the [LINE Developers Console](https://developers.line.biz/console/), create a **Messaging API** channel for a LINE Official Account. Use a channel of its own: a channel has one webhook URL.
-2. Set `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN` and `REDIS_URL`, then redeploy.
-3. In the channel's Messaging API tab, set the webhook URL to `https://<your-domain>/eve/v1/line`, turn on **Use webhook**, and turn off **Auto-reply messages** in the LINE Official Account Manager so only the agent answers.
+2. Set `LINE_CHANNEL_SECRET` and `LINE_CHANNEL_ACCESS_TOKEN`, then redeploy. Nothing else is needed: no Redis.
+3. In the channel's Messaging API tab, set the webhook URL to `https://<your-domain>/line/webhook` (`vercel.ts` routes it to the agent), turn on **Use webhook**, and turn off **Auto-reply messages** in the LINE Official Account Manager so only the agent answers.
 
-In a one-to-one chat every message goes to the agent; in a group the bot answers only when it is mentioned. Catalog admin commands are Telegram-only.
+In a one-to-one chat every message goes to the agent; in a group the bot answers only when it is mentioned. Answers go out with the reply token of the message or button press when it is under a minute old, which LINE does not count against the account's message quota, and as a push otherwise. Catalog admin commands are Telegram-only.
 
 The starting catalog is `data/starter-catalog.ts` (the same items as `data/catalog.csv`). After deploying, replace it on `/catalog` or by sending a CSV to the bot; you do not need to redeploy to change prices.
 
@@ -133,7 +131,7 @@ Read this before you put real prices or customers into a deployment.
 - **Anyone with the address** can make drafts in both modes, and can upload a catalog for their own draft. "AI" mode spends model credit, so set a capped key.
 - **Anyone with a draft's link** can read that draft, change it, and approve it. The PDF link contains the draft's link, so whoever gets the PDF link can also open the approved quotation's page (it can no longer be changed). There is no sign-in on draft pages. Links are unguessable (128 random bits) and stop working after 30 days, but treat a link like the document itself.
 - **The shop's catalog** can be changed only with the admin password on the web, or by the listed admins in a private Telegram chat.
-- **In Telegram and LINE**, the person talking to the bot approves their own quotation (`approval: { by: "requester" }`). The LINE channel resumes an approval as the member who pressed the button, so the same rule applies in a LINE group. That suits a bot your own staff use. For a bot customers talk to, switch to `{ by: "approvers", principals: [...] }` in `agent/extensions/quotation.ts`.
+- **In Telegram and LINE**, the person talking to the bot approves their own quotation (`approval: { by: "requester" }`). The LINE channel answers an approval as the member who pressed the button, so in a LINE group only the member who asked can approve; another member's press is refused without a message. That suits a bot your own staff use. For a bot customers talk to, switch to `{ by: "approvers", principals: [...] }` in `agent/extensions/quotation.ts`.
 - **The agent itself** is not open to browsers in production. The web page reaches it from the server, and only to make a draft.
 - Two people changing the same draft at the same moment can overwrite each other.
 
@@ -143,9 +141,14 @@ On the deployed site, in a browser: a mixed Thai and English message in "AI" mod
 
 Locally: "no AI" mode gave the same lines, statuses and questions as the earlier web demo on its samples; the item picker (close matches, catalog search, adding a line) and the date picker on a draft; changing a price on `/catalog`; the storage layer against the real private Blob store.
 
-Locally, with LINE's and Telegram's APIs answered by a local stand-in and a real model: a LINE message produced a draft; "issue" showed the Approve / Deny card; Approve issued the quotation and the reply carried a short message plus the card with the PDF button, in one reply; a webhook with a wrong signature got 401. On Telegram, Approve issued the quotation and the bot uploaded the PDF (`sendDocument`) with a caption. The PDF route returns the A4 PDF for an approved quotation and 404 for a draft that is not approved; the PDF was checked by eye for Thai tone marks and vowels.
+Locally, with LINE's and Telegram's APIs answered by a local stand-in and a real model:
+- LINE, one-to-one: a message produced a draft; "issue" showed the approval card (sent with the reply token); approving issued the quotation, and one reply carried a short message plus the card with the PDF button. A webhook with a wrong signature got 401.
+- LINE, after the agent process was stopped and started again (`eve dev --resume`) between the approval card and the press: approving still worked and still used the reply token, so nothing lives in the process's memory.
+- LINE group: a message without a mention was ignored; with a mention the bot answered; another member's approve press issued nothing; the asker's press then issued it.
+- Telegram: approving issued the quotation and the bot uploaded the PDF (`sendDocument`) with a caption.
+- The PDF route returns the A4 PDF for an approved quotation and 404 for a draft that is not approved; the PDF was checked by eye for Thai tone marks and vowels.
 
-Not tested: a real LINE Official Account, approval by another member in a LINE group, the deployed PDF route on Vercel (Chromium cold start and memory), a real conversation with the Telegram bot on the deployment, the Telegram admin commands as a real admin, uploading a CSV file through the button, printing, the downloaded CSV, phones, dark mode on the reworked pages, and the spending cap actually stopping requests.
+Not tested: a real LINE Official Account, the deployed PDF route on Vercel (Chromium cold start and memory), a real conversation with the Telegram bot on the deployment, the Telegram admin commands as a real admin, uploading a CSV file through the button, printing, the downloaded CSV, phones, dark mode on the reworked pages, and the spending cap actually stopping requests.
 
 ## Known gaps
 
