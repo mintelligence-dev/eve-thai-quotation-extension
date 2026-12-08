@@ -21,7 +21,7 @@ Customer gets   ใบเสนอราคา QT-20261120-125255 … รวม�
 | `quotation__draft` | Reads the customer's message and matches it against the catalog. Says, line by line, what matched, what is ambiguous, what has no quantity and what is not in the catalog, with questions to send back. |
 | `quotation__search` | Searches the catalog by name, Thai or English. Returns SKU, name and unit, no prices. |
 | `quotation__revise` | Applies the customer's answers: choose an item, set a quantity, confirm a unit, remove or add a line. |
-| `quotation__issue` | Prices the draft and returns the quotation text. **Every call waits for a person's approval.** |
+| `quotation__issue` | Prices the draft and returns the quotation text, and with `sharing` a `documentUrl` for its PDF. **Every call waits for a person's approval.** |
 
 It also adds instructions that tell the agent how to use them: never state a price that is not in a draft, never guess a quantity, ask instead.
 
@@ -96,7 +96,9 @@ quotation({
 });
 ```
 
-The page is yours to build; [`examples/thai-quotation-agent`](../../examples/thai-quotation-agent) is a complete one, with a Telegram channel beside it. The `desk` export gives a page the same rules the tools use, with no model involved:
+With `sharing`, `issue` also returns `documentUrl`, `<baseUrl>/q/<token>/<quote no>.pdf`, and the agent gives that link instead of the quotation text. Your page serves the PDF there; a channel can also deliver it itself, as the example's Telegram (a file) and LINE (a card with a button) channels do from a `call.settled` handler.
+
+The page is yours to build; [`examples/thai-quotation-agent`](../../examples/thai-quotation-agent) is a complete one, with Telegram and LINE channels beside it. The `desk` export gives a page the same rules the tools use, with no model involved:
 
 ```ts
 import { openDesk } from "@eve-thai-quotation-extension/eve/desk";

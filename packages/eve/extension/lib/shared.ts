@@ -183,3 +183,10 @@ export function openStorage(config: DraftStorageConfig): DraftStorage {
 }
 
 export const draftUrl = (baseUrl: string, token: string): string => `${baseUrl.replace(/\/+$/, "")}/q/${token}`;
+
+/**
+ * Where the web page serves an issued quotation as a PDF: `<draft link>/<quote no>.pdf`. The
+ * name at the end only names the saved file; the page finds the quotation by its token.
+ */
+export const documentUrl = (baseUrl: string, token: string, quoteNo: string): string =>
+  `${draftUrl(baseUrl, token)}/${encodeURIComponent(quoteNo.replace(/[^\w.-]+/g, "-") || "quotation")}.pdf`;

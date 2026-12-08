@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clearCatalogCache, loadCatalog } from "../extension/lib/catalog";
 import { DraftNotFoundError, openDesk } from "../extension/lib/desk";
 import { createDraft, emptyStore } from "../extension/lib/service";
-import { draftUrl, isToken, newToken, openStorage, toShared } from "../extension/lib/shared";
+import { documentUrl, draftUrl, isToken, newToken, openStorage, toShared } from "../extension/lib/shared";
 
 const SAMPLES = join(__dirname, "..", "..", "..", "samples");
 const csv = readFileSync(join(SAMPLES, "catalog-construction-th.csv"), "utf8");
@@ -64,6 +64,12 @@ describe("shared storage", () => {
 
   it("builds the link from the base address", () => {
     expect(draftUrl("https://example.com/", "abc")).toBe("https://example.com/q/abc");
+  });
+
+  it("names the PDF of an issued quotation after its number, safe for a path", () => {
+    expect(documentUrl("https://example.com", "abc", "QT-20261208-125515")).toBe("https://example.com/q/abc/QT-20261208-125515.pdf");
+    expect(documentUrl("https://example.com", "abc", "ใบ/01 ?")).toBe("https://example.com/q/abc/-01-.pdf");
+    expect(documentUrl("https://example.com", "abc", "")).toBe("https://example.com/q/abc/quotation.pdf");
   });
 });
 
