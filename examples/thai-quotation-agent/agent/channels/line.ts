@@ -3,7 +3,7 @@
  * channel works: what a conversation needs between webhook calls, such as LINE's reply token,
  * lives in the eve session's channel state. No Redis or other store is needed.
  *
- * Mintel's LINE adapter (`@m-intelligence/chat-adapter-line`) supplies the LINE parts: the
+ * Mintel's LINE adapter (`@mintelligence/chat-adapter-line`) supplies the LINE parts: the
  * signature check, Markdown to Flex, message builders and the API client.
  *
  * Webhook URL: POST https://<deployment>/line/webhook (routed to the agent in vercel.ts).
@@ -25,7 +25,7 @@ import {
   uriAction,
   verifySignature,
   type LineOutboundMessage,
-} from "@m-intelligence/chat-adapter-line";
+} from "@mintelligence/chat-adapter-line";
 import { parseMarkdown } from "chat";
 import { defineChannel, POST } from "eve/channels";
 import type { SessionAuthContext } from "eve/context";

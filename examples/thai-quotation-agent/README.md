@@ -33,7 +33,7 @@ LINE ───────────────┘                           
 - `quotation.desk.ts` opens the extension's `desk`: the same rules as the tools, for code that works on a draft without a model.
 - `apps/web` is the Next.js app (Mintel UI theme). "AI" mode calls the agent from the server; "no AI" mode uses the built-in rules and costs nothing.
 - `agent/channels/telegram.ts` is the Telegram channel, with the admin commands. After `issue`, it uploads the quotation's PDF to the chat.
-- `agent/channels/line.ts` is the LINE channel, an eve channel of its own (`defineChannel`) like eve's Telegram channel: LINE's reply token and the conversation are kept in the eve session, so it needs no Redis or other store. The LINE parts (signature check, Markdown to Flex, the API client) come from Mintel's [`@m-intelligence/chat-adapter-line`](https://github.com/mintelligence-dev/chat-adapter-line). After `issue`, it adds a card that opens the PDF to the agent's reply.
+- `agent/channels/line.ts` is the LINE channel, an eve channel of its own (`defineChannel`) like eve's Telegram channel: LINE's reply token and the conversation are kept in the eve session, so it needs no Redis or other store. The LINE parts (signature check, Markdown to Flex, the API client) come from Mintel's [`@mintelligence/chat-adapter-line`](https://github.com/mintelligence-dev/chat-adapter-line). After `issue`, it adds a card that opens the PDF to the agent's reply.
 - `apps/web/app/q/[token]/[file]/route.ts` serves the PDF; `apps/web/lib/pdf.ts` prints the page with headless Chromium (`@sparticuz/chromium` on Vercel, your own Chrome locally, or `CHROME_PATH`).
 - Drafts and stored catalogs live in a private Vercel Blob store in production, and in `.data/` on your machine.
 
