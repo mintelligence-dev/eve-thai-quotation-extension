@@ -25,8 +25,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
   }
   if (!issued) return notFound("This quotation has not been approved yet.");
 
-  // The issued page, printed: the same layout as "พิมพ์ / บันทึกเป็น PDF" on the page itself.
-  const pdf = await pagePdf(new URL(`/q/${token}`, request.url));
+  // The issued page, printed: the same layout as "พิมพ์" on the page itself.
+  const pdf = await pagePdf(new URL(`/q/${token}`, pageOrigin(request)));
   const name = `${issued.quoteNo.replace(/[^\w.-]+/g, "-") || "quotation"}.pdf`;
   return new Response(Buffer.from(pdf), {
     headers: {
@@ -37,6 +37,21 @@ export async function GET(request: Request, { params }: { params: Promise<{ toke
       "X-Robots-Tag": "noindex",
     },
   });
+}
+
+/**
+ * Where Chromium opens the page. QUOTATION_PDF_ORIGIN wins when set (for example
+ * http://localhost:3000 behind a tunnel); otherwise the address the request came to, read from
+ * the forwarding headers, because behind a proxy `request.url` can name the server's own port
+ * with the proxy's scheme.
+ */
+function pageOrigin(request: Request): string {
+  const configured = process.env.QUOTATION_PDF_ORIGIN?.trim();
+  if (configured) return configured;
+  const url = new URL(request.url);
+  const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host") || url.host;
+  const proto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || url.protocol.replace(/:$/, "");
+  return `${proto}://${host}`;
 }
 
 const notFound = (message = "Not found.") =>
