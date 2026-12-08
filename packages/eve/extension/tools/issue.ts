@@ -1,14 +1,16 @@
 import { defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
+import { formatAmount } from "@eve-thai-quotation-extension/core";
 import { z } from "zod";
 
 import extension from "../extension";
-import { issueQuotation } from "../lib/service";
+import { issueQuotation, type IssuedQuotation } from "../lib/service";
 import { catalogFor, loadDrafts, saveDrafts, settings } from "../lib/session";
+import { documentUrl } from "../lib/shared";
 
 export default defineTool({
   description:
-    "Issue the quotation for a draft that is ready (readyToIssue is true). A person must approve every call. Pass the draft's grand total exactly as the draft shows it; if the draft changed since, nothing is issued. Returns the quotation text to send to the customer.",
+    "Issue the quotation for a draft that is ready (readyToIssue is true). A person must approve every call. Pass the draft's grand total exactly as the draft shows it; if the draft changed since, nothing is issued. Returns the issued quotation, with a link to it as a PDF when drafts are shared.",
   inputSchema: z.object({
     draftId: z.string().min(1),
     grandTotal: z.string().min(1).max(40).describe("totals.grandTotal from the draft, unchanged."),
@@ -34,19 +36,25 @@ export default defineTool({
         : { status: "rejected" as const, reason: "This person cannot approve quotations." };
     },
   },
-  async execute(input, ctx) {
+  async execute(input, ctx): Promise<IssuedQuotation & { documentUrl?: string }> {
     const current = await loadDrafts(input.draftId);
     const items = await catalogFor(current.drafts[input.draftId], ctx.abortSignal);
     const { store, issued } = issueQuotation(current, input, items, settings(current.drafts[input.draftId]), {
       validDays: extension.config.validDays,
       sellerName: extension.config.sellerName,
     });
-    await saveDrafts(store, input.draftId);
-    return issued;
+    const saved = await saveDrafts(store, input.draftId);
+    const share = extension.config.sharing;
+    const token = saved.drafts[input.draftId]?.token;
+    // With shared drafts the web page serves the issued quotation as a PDF, so channels can
+    // deliver the document itself instead of the text.
+    return share && token ? { ...issued, documentUrl: documentUrl(share.baseUrl, token, issued.quoteNo) } : issued;
   },
   toModelOutput: (issued) => ({
     type: "text",
-    value: `A person approved this and quotation ${issued.quoteNo} is issued; nothing is waiting any more. Send the customer the text below as it is, without rewording it or changing a number:\n\n${issued.text}`,
+    value: issued.documentUrl
+      ? `A person approved this and quotation ${issued.quoteNo} is issued; nothing is waiting any more. The quotation document is a PDF at ${issued.documentUrl} . Reply in one or two short sentences: quotation ${issued.quoteNo} is approved, the grand total is ${formatAmount(issued.quotation.grandTotalSatang)} THB including VAT, and the PDF is at that link, given as it is. Do not paste the quotation text and do not give the draft's edit link again.`
+      : `A person approved this and quotation ${issued.quoteNo} is issued; nothing is waiting any more. Send the customer the text below as it is, without rewording it or changing a number:\n\n${issued.text}`,
   }),
 });
 

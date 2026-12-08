@@ -3,6 +3,7 @@ import { defaultTelegramAuth, telegramChannel, type TelegramContext, type Telegr
 
 import { quotationConfig } from "../../quotation.config";
 import { desk } from "../../quotation.desk";
+import { caption, downloadPdf, issuedDocument, type IssuedDocument } from "../lib/issued-document";
 
 const BOT_USERNAME = "thai_quotation_bot";
 const MAX_CATALOG_BYTES = 1_000_000;
@@ -121,11 +122,40 @@ function addressedToBot(message: TelegramMessage): boolean {
   );
 }
 
+/**
+ * Sends an issued quotation into the chat as a PDF file. The bytes are uploaded rather than
+ * passed as a link, so it works even when Telegram cannot reach the web page (local work).
+ */
+async function sendPdf(telegram: TelegramContext["telegram"], document: IssuedDocument): Promise<void> {
+  const token = process.env.TELEGRAM_BOT_TOKEN;
+  if (!token) throw new Error("TELEGRAM_BOT_TOKEN is not set.");
+  const form = new FormData();
+  form.set("chat_id", telegram.chatId);
+  if (telegram.messageThreadId !== undefined) form.set("message_thread_id", String(telegram.messageThreadId));
+  form.set("document", await downloadPdf(document), document.fileName);
+  form.set("caption", caption(document));
+  const response = await fetch(`https://api.telegram.org/bot${token}/sendDocument`, { method: "POST", body: form });
+  if (!response.ok) throw new Error(`Telegram sendDocument answered ${response.status}: ${await response.text()}`);
+}
+
 export default telegramChannel({
   botUsername: BOT_USERNAME,
   async onMessage(ctx, message) {
     if (await handleCatalogAdmin(ctx, message)) return null;
     if (!addressedToBot(message)) return null;
     return { auth: defaultTelegramAuth(message) };
+  },
+  events: {
+    // Once a quotation is approved and issued, the chat gets the document itself, not a link to
+    // the draft. The agent's reply still carries the PDF's link, so a failure here loses nothing.
+    "call.settled"(event, ctx) {
+      const document = issuedDocument(ctx.view, event.data.callId);
+      if (!document) return;
+      ctx.waitUntil(
+        sendPdf(ctx.channel.telegram, document).catch((error) => {
+          console.error(`[telegram] could not send the PDF of ${document.quoteNo}`, error);
+        }),
+      );
+    },
   },
 });

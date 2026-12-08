@@ -5,6 +5,7 @@ Changes that matter to people who install the packages or run the apps. The form
 ## Unreleased
 
 ### Added
+- `examples/thai-quotation-agent`: a LINE channel (an eve `defineChannel` using `@m-intelligence/chat-adapter-line`, with no Redis: its state lives in the eve session), and the approved quotation as a PDF at `/q/<token>/<quote no>.pdf`, made on the server with headless Chromium. After approval, Telegram receives the PDF as a file and LINE a card that opens it.
 - `examples/thai-quotation-agent`: a complete eve agent with a web page and a Telegram channel, deployed at <https://thai-quotation-agent.vercel.app>.
 - `README.th.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, this changelog, and issue and pull request templates.
 
@@ -14,6 +15,16 @@ Changes that matter to people who install the packages or run the apps. The form
 
 ### Removed
 - The original web demo (the Next.js app at the repository root, deployed at thai-quotation-copilot.vercel.app). The example agent replaces it: the same four steps, built on the extension. The demo's code is in the history up to the `web-demo-final` tag.
+
+## eve 0.3.0 (unreleased)
+
+`@eve-thai-quotation-extension/eve`. Built with eve 1.4.0, so it needs eve 1.4 or later (0.2.0 needed 1.1). Nothing else changes for an agent that does not turn `sharing` on.
+
+### Added
+- With `sharing`, `issue` returns `documentUrl`: `<baseUrl>/q/<token>/<quote no>.pdf`, where the web page serves the issued quotation as a PDF.
+
+### Changed
+- With `sharing`, after `issue` the agent replies with the quote number, the total and the PDF link, instead of pasting the quotation text and the draft's edit link. Without `sharing` it still sends the text.
 
 ## eve 0.2.0 (2026-11-20)
 
