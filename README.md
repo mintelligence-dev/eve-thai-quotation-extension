@@ -4,9 +4,11 @@ Turn a customer's message, in Thai or English, into a quotation priced from your
 
 [![CI](https://github.com/mintelligence-dev/eve-thai-quotation-extension/actions/workflows/ci.yml/badge.svg)](https://github.com/mintelligence-dev/eve-thai-quotation-extension/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![core](https://img.shields.io/npm/v/@eve-thai-quotation-extension/core?label=core)](https://www.npmjs.com/package/@eve-thai-quotation-extension/core)
-[![eve](https://img.shields.io/npm/v/@eve-thai-quotation-extension/eve?label=eve)](https://www.npmjs.com/package/@eve-thai-quotation-extension/eve)
+[![core](https://img.shields.io/npm/v/@mintelligence/eve-thai-quotation-core?label=core)](https://www.npmjs.com/package/@mintelligence/eve-thai-quotation-core)
+[![eve](https://img.shields.io/npm/v/@mintelligence/eve-thai-quotation?label=eve)](https://www.npmjs.com/package/@mintelligence/eve-thai-quotation)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+
+> The packages were renamed: `@eve-thai-quotation-extension/eve` is now `@mintelligence/eve-thai-quotation`, and `@eve-thai-quotation-extension/core` is now `@mintelligence/eve-thai-quotation-core`. See the [changelog](CHANGELOG.md).
 
 **English** · [ภาษาไทย](README.th.md)
 
@@ -21,7 +23,7 @@ Turn a customer's message, in Thai or English, into a quotation priced from your
 | | What it is | Where it runs | Try it |
 |---|---|---|---|
 | [`packages/eve`](packages/eve) | An extension for [eve](https://eve.dev) agents: tools to draft, search, revise and issue a quotation, with approval before issuing | Any channel your eve agent has: Telegram, Slack, web chat and others | `eve add` (see [Quick start](#quick-start)) |
-| [`packages/core`](packages/core) | The rules on their own: catalog import, Thai and English matching, review checks, pricing. No framework, no runtime dependencies | Any TypeScript project | `npm install @eve-thai-quotation-extension/core` |
+| [`packages/core`](packages/core) | The rules on their own: catalog import, Thai and English matching, review checks, pricing. No framework, no runtime dependencies | Any TypeScript project | `npm install @mintelligence/eve-thai-quotation-core` |
 | [`examples/thai-quotation-agent`](examples/thai-quotation-agent) | A complete agent built with the extension: a web page and a Telegram bot working on the same drafts and the same catalog | Web and Telegram | [thai-quotation-agent.vercel.app](https://thai-quotation-agent.vercel.app) · [deploy your own](examples/thai-quotation-agent#deploy-to-vercel) |
 All three price with the same code in `packages/core`.
 
@@ -51,7 +53,7 @@ With `sharing` on, the extension keeps drafts in storage, and the example agent 
 Needs Node 24 or newer and an eve project (`npx eve@latest init my-agent`).
 
 ```bash
-eve add https://cdn.jsdelivr.net/npm/@eve-thai-quotation-extension/eve/r/quotation.json
+eve add https://cdn.jsdelivr.net/npm/@mintelligence/eve-thai-quotation/r/quotation.json
 ```
 
 This installs the package and writes `agent/extensions/quotation.ts` and a sample `data/catalog.csv`. Put in your own catalog, choose who approves, and the agent can quote on every channel it has. Settings, approval rules and limits are in the [extension README](packages/eve).
@@ -61,11 +63,11 @@ To see it working with a web page and Telegram, start from the [example agent](e
 ### Use the rules in your own code
 
 ```bash
-npm install @eve-thai-quotation-extension/core
+npm install @mintelligence/eve-thai-quotation-core
 ```
 
 ```ts
-import { buildDraft, canApprove, parseCatalogCsv, priceQuotation } from "@eve-thai-quotation-extension/core";
+import { buildDraft, canApprove, parseCatalogCsv, priceQuotation } from "@mintelligence/eve-thai-quotation-core";
 
 const { items: catalog, errors } = parseCatalogCsv(csvText);
 const draft = await buildDraft({ inquiry: "ขอราคาท่อฟ้า 4 หุน 50 เส้น กับ breaker 20A 6 ตัว", catalog });
@@ -75,7 +77,7 @@ if (canApprove(draft, catalog).ok) {
 }
 ```
 
-Without a model, `buildDraft` reads the message with built-in rules. To use a model, pass `createLlmExtractor` and `createLlmSelector` from `@eve-thai-quotation-extension/core/llm`.
+Without a model, `buildDraft` reads the message with built-in rules. To use a model, pass `createLlmExtractor` and `createLlmSelector` from `@mintelligence/eve-thai-quotation-core/llm`.
 
 ### Run the example
 

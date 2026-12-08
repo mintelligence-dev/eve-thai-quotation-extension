@@ -2,17 +2,17 @@
   "name": "eve-thai-quotation-extension",
   "version": "0.2.0",
   "private": true,
-  "description": "Workspace for @eve-thai-quotation-extension/core and @eve-thai-quotation-extension/eve.",
+  "description": "Workspace for @mintelligence/eve-thai-quotation-core and @mintelligence/eve-thai-quotation.",
   "license": "MIT",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
-    "build:core": "npm run build -w @eve-thai-quotation-extension/core",
-    "build:eve": "npm run build:core && npm run build -w @eve-thai-quotation-extension/eve",
+    "build:core": "npm run build -w @mintelligence/eve-thai-quotation-core",
+    "build:eve": "npm run build:core && npm run build -w @mintelligence/eve-thai-quotation",
     "build": "npm run build:eve",
     "test": "npm run build:core && vitest run",
-    "typecheck": "npm run build:core && tsc --noEmit && npm run typecheck -w @eve-thai-quotation-extension/eve",
+    "typecheck": "npm run build:core && tsc --noEmit && npm run typecheck -w @mintelligence/eve-thai-quotation",
     "lint": "eslint",
     "try-samples": "npm run build:core && tsx scripts/try-samples.ts"
   },

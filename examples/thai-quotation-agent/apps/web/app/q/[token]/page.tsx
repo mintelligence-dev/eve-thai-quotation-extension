@@ -1,4 +1,4 @@
-import { DraftNotFoundError } from "@eve-thai-quotation-extension/eve/desk";
+import { DraftNotFoundError } from "@mintelligence/eve-thai-quotation/desk";
 import type { Metadata } from "next";
 
 import { desk } from "@/lib/desk";

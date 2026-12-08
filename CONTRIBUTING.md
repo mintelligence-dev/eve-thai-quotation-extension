@@ -59,7 +59,7 @@ npm run lint
 
 ## Releases
 
-Maintainers publish `@eve-thai-quotation-extension/core` and `@eve-thai-quotation-extension/eve` to npm. Versions follow [Semantic Versioning](https://semver.org); while they are below 1.0, a minor version may change behaviour. `eve` pins the exact `core` version it was tested with.
+Maintainers publish `@mintelligence/eve-thai-quotation-core` and `@mintelligence/eve-thai-quotation` to npm. Versions follow [Semantic Versioning](https://semver.org); while they are below 1.0, a minor version may change behaviour. `eve` pins the exact `core` version it was tested with.
 
 ## Conduct
 

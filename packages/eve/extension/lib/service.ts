@@ -27,7 +27,7 @@ import {
   type QuotationDraft,
   type QuotationSettings,
   type RequestedLine,
-} from "@eve-thai-quotation-extension/core";
+} from "@mintelligence/eve-thai-quotation-core";
 
 export interface StoredDraft {
   draft: QuotationDraft;

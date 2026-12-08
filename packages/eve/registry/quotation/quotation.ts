@@ -1,4 +1,4 @@
-import quotation from "@eve-thai-quotation-extension/eve";
+import quotation from "@mintelligence/eve-thai-quotation";
 
 export default quotation({
   // Your price list. Columns: sku, name, unit, unit_price (required); name_en, aliases, category.

@@ -1,6 +1,6 @@
 import { defineTool } from "eve/tools";
 import { always } from "eve/tools/approval";
-import { formatAmount } from "@eve-thai-quotation-extension/core";
+import { formatAmount } from "@mintelligence/eve-thai-quotation-core";
 import { z } from "zod";
 
 import extension from "../extension";

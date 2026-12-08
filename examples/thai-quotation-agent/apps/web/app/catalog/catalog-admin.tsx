@@ -1,7 +1,7 @@
 "use client";
 
-import { decodeCsvBytes } from "@eve-thai-quotation-extension/core";
-import type { ShopCatalog } from "@eve-thai-quotation-extension/eve/desk";
+import { decodeCsvBytes } from "@mintelligence/eve-thai-quotation-core";
+import type { ShopCatalog } from "@mintelligence/eve-thai-quotation/desk";
 import { DownloadIcon, Undo2Icon, UploadIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";

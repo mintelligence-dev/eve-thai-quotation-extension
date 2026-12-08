@@ -1,4 +1,4 @@
-import { decodeCsvBytes } from "@eve-thai-quotation-extension/core";
+import { decodeCsvBytes } from "@mintelligence/eve-thai-quotation-core";
 import { defaultTelegramAuth, telegramChannel, type TelegramContext, type TelegramMessage } from "eve/channels/telegram";
 
 import { quotationConfig } from "../../quotation.config";

@@ -1,6 +1,6 @@
 "use client";
 
-import { decodeCsvBytes } from "@eve-thai-quotation-extension/core";
+import { decodeCsvBytes } from "@mintelligence/eve-thai-quotation-core";
 import { CheckIcon, MessageSquareIcon, UploadIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";

@@ -20,8 +20,8 @@
     "dev:all": "vercel dev --local"
   },
   "dependencies": {
-    "@eve-thai-quotation-extension/core": "^0.1.1",
-    "@eve-thai-quotation-extension/eve": "^0.2.0",
+    "@mintelligence/eve-thai-quotation-core": "^0.1.1",
+    "@mintelligence/eve-thai-quotation": "^0.3.0",
     "@m-intelligence/chat-adapter-line": "^0.3.0",
     "@radix-ui/react-checkbox": "^1.4.1",
     "@radix-ui/react-dialog": "^1.3.1",

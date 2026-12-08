@@ -1,7 +1,7 @@
 // Prints the offline (heuristic) draft for every sample inquiry. Usage: npx tsx scripts/try-samples.ts
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { buildDraft, customerQuestions, parseCatalogCsv } from "@eve-thai-quotation-extension/core";
+import { buildDraft, customerQuestions, parseCatalogCsv } from "@mintelligence/eve-thai-quotation-core";
 
 const dir = join(__dirname, "..", "samples");
 const catalogs = {

@@ -5,7 +5,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 
-import { formatAmount, type CatalogItem } from "@eve-thai-quotation-extension/core";
+import { formatAmount, type CatalogItem } from "@mintelligence/eve-thai-quotation-core";
 
 import type { StoredDraft } from "./service";
 

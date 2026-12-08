@@ -16,9 +16,20 @@ Changes that matter to people who install the packages or run the apps. The form
 ### Removed
 - The original web demo (the Next.js app at the repository root, deployed at thai-quotation-copilot.vercel.app). The example agent replaces it: the same four steps, built on the extension. The demo's code is in the history up to the `web-demo-final` tag.
 
+## New package names (unreleased)
+
+The packages move to M Intelligence's npm scope, `@mintelligence`, like the company's other open-source packages:
+
+| Before | Now |
+|---|---|
+| `@eve-thai-quotation-extension/eve` | `@mintelligence/eve-thai-quotation` |
+| `@eve-thai-quotation-extension/core` | `@mintelligence/eve-thai-quotation-core` |
+
+The first release under the new names is `eve` 0.3.0 and `core` 0.1.1 (the same code as the old `core` 0.1.1). The old packages stay on npm, deprecated, with a pointer to the new names. To move, replace the package names in `package.json` and in your imports; nothing else changes.
+
 ## eve 0.3.0 (unreleased)
 
-`@eve-thai-quotation-extension/eve`. Built with eve 1.4.0, so it needs eve 1.4 or later (0.2.0 needed 1.1). Nothing else changes for an agent that does not turn `sharing` on.
+`@mintelligence/eve-thai-quotation`, the first release under this name. Built with eve 1.4.0, so it needs eve 1.4 or later (0.2.0 needed 1.1). Nothing else changes for an agent that does not turn `sharing` on.
 
 ### Added
 - With `sharing`, `issue` returns `documentUrl`: `<baseUrl>/q/<token>/<quote no>.pdf`, where the web page serves the issued quotation as a PDF.
