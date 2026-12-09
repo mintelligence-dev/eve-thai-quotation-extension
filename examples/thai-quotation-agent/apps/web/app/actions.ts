@@ -4,6 +4,7 @@ import { getVercelOidcToken } from "@vercel/oidc";
 import { Client } from "eve/client";
 
 import { desk } from "@/lib/desk";
+import { dictionary, toLocale, type Locale } from "@/lib/i18n";
 
 import { quotationConfig } from "../../../quotation.config";
 
@@ -52,10 +53,12 @@ const request = (message: string, catalogId?: string) =>
  * this server, as this deployment, and is never open to the browser: a visitor can only do
  * this one thing with it.
  */
-export async function createDraftWithAi(inquiry: string, catalogId?: string): Promise<CreateResult> {
+export async function createDraftWithAi(inquiry: string, catalogId?: string, locale?: Locale): Promise<CreateResult> {
+  // The locale only picks the language of the error messages; anything unknown means Thai.
+  const t = dictionary(toLocale(locale)).actions;
   const message = inquiry.trim().slice(0, 8000);
-  if (message === "") return { ok: false, error: "ยังไม่มีข้อความจากลูกค้า" };
-  if (catalogId !== undefined && !/^[a-f0-9]{32}$/.test(catalogId)) return { ok: false, error: "แคตตาล็อกไม่ถูกต้อง" };
+  if (message === "") return { ok: false, error: t.noMessage };
+  if (catalogId !== undefined && !/^[a-f0-9]{32}$/.test(catalogId)) return { ok: false, error: t.badCatalog };
   try {
     const client = new Client({
       // A fixed address from this project's settings, never one taken from the request.
@@ -66,16 +69,10 @@ export async function createDraftWithAi(inquiry: string, catalogId?: string): Pr
     const result = await delivery.result({ signal: AbortSignal.timeout(120_000) });
     const path = /\/q\/[A-Za-z0-9_-]{22}(?![A-Za-z0-9_-])/.exec(result.reply ?? "")?.[0];
     if (!path) {
-      return {
-        ok: false,
-        error:
-          result.status === "failed"
-            ? "AI ไม่พร้อมใช้งานในขณะนี้ ลองอีกครั้ง หรือสลับเป็นโหมดไม่ใช้ AI"
-            : "AI อ่านข้อความแล้วแต่ไม่ได้สร้างร่าง ตรวจว่าข้อความมีรายการสินค้า หรือสลับเป็นโหมดไม่ใช้ AI",
-      };
+      return { ok: false, error: result.status === "failed" ? t.aiUnavailable : t.aiNoDraft };
     }
     return { ok: true, path };
   } catch {
-    return { ok: false, error: "ติดต่อ AI ไม่สำเร็จ ลองอีกครั้ง หรือสลับเป็นโหมดไม่ใช้ AI" };
+    return { ok: false, error: t.aiUnreachable };
   }
 }

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Geist_Mono, IBM_Plex_Sans_Thai, Manrope, Rubik, Sarabun } from "next/font/google";
 import type { ReactNode } from "react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { LocaleProvider, LocaleToggle } from "@/app/_components/locale";
 import { ThemeToggle, themeScript } from "@/app/_components/theme-toggle";
+import { getLocale } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
@@ -35,19 +37,25 @@ export const metadata: Metadata = {
   description: "Turn a customer message into a quotation priced from your catalog.",
 };
 
-export default function RootLayout({ children }: { readonly children: ReactNode }) {
+export default async function RootLayout({ children }: { readonly children: ReactNode }) {
+  const locale = await getLocale();
   return (
     <html
       className={cn(manrope.variable, rubik.variable, plexThai.variable, sarabun.variable, mono.variable)}
-      lang="th"
+      lang={locale}
       suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body>
-        <ThemeToggle />
-        <TooltipProvider>{children}</TooltipProvider>
+        <LocaleProvider locale={locale}>
+          <div className="no-print fixed right-3 bottom-3 z-40 flex items-center gap-2">
+            <LocaleToggle />
+            <ThemeToggle />
+          </div>
+          <TooltipProvider>{children}</TooltipProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

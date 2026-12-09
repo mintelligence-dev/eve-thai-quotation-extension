@@ -5,26 +5,28 @@ import { CheckIcon, MessageSquareIcon, UploadIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { useLocale, useT } from "@/app/_components/locale";
 import { Step, brandButton } from "@/app/_components/step";
 import { createDraftWithAi, createDraftWithoutAi, uploadCatalog } from "@/app/actions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
+import type { Dictionary } from "@/lib/i18n";
 
 type SampleCatalog = "construction-th" | "office-en";
 
-const SAMPLE_CATALOGS: { name: SampleCatalog; label: string }[] = [
-  { name: "construction-th", label: "วัสดุก่อสร้างและไฟฟ้า (ตัวอย่าง)" },
-  { name: "office-en", label: "Office supplies (sample)" },
-];
+// Labels are in lib/i18n.ts (home.sampleCatalogs and home.sampleInquiries).
+const SAMPLE_CATALOGS: SampleCatalog[] = ["construction-th", "office-en"];
 
-const SAMPLE_INQUIRIES: { file: string; label: string; catalog: SampleCatalog }[] = [
-  { file: "01-thai-line-chat.txt", label: "แชต LINE ภาษาไทย", catalog: "construction-th" },
-  { file: "02-mixed-electrical.txt", label: "ไทยปนอังกฤษ งานไฟ", catalog: "construction-th" },
-  { file: "03-ambiguous-missing.txt", label: "กำกวม / ข้อมูลไม่ครบ", catalog: "construction-th" },
-  { file: "05-unit-mismatch.txt", label: "หน่วยไม่ตรง", catalog: "construction-th" },
-  { file: "04-english-office.txt", label: "English email", catalog: "office-en" },
+type SampleInquiry = keyof Dictionary["home"]["sampleInquiries"];
+
+const SAMPLE_INQUIRIES: { file: SampleInquiry; catalog: SampleCatalog }[] = [
+  { file: "01-thai-line-chat.txt", catalog: "construction-th" },
+  { file: "02-mixed-electrical.txt", catalog: "construction-th" },
+  { file: "03-ambiguous-missing.txt", catalog: "construction-th" },
+  { file: "05-unit-mismatch.txt", catalog: "construction-th" },
+  { file: "04-english-office.txt", catalog: "office-en" },
 ];
 
 const MAX_LENGTH = 8000;
@@ -38,13 +40,11 @@ type Catalog =
 
 type Mode = "ai" | "rules";
 
-const MODE_NOTE: Record<Mode, string> = {
-  ai: "ให้ AI อ่านข้อความ เหมาะกับข้อความไม่เป็นระเบียบ · ราคายังมาจากแคตตาล็อกเท่านั้น",
-  rules: "จับคู่ด้วยกฎ: ตัดคำไทย + ชื่อเรียกอื่น + เทียบตัวสะกดและขนาด · ไม่มีค่าใช้จ่าย",
-};
-
 export function NewQuotation() {
   const router = useRouter();
+  const locale = useLocale();
+  const t = useT().home;
+  const common = useT().common;
   const fileInput = useRef<HTMLInputElement>(null);
   // Nothing is chosen at first: a draft priced from a catalog the person did not pick would confuse.
   const [catalog, setCatalog] = useState<Catalog>({ kind: "none" });
@@ -78,7 +78,7 @@ export function NewQuotation() {
       });
       return true;
     } catch {
-      setCatalogError("ส่งไฟล์แคตตาล็อกไม่สำเร็จ กรุณาลองอีกครั้ง");
+      setCatalogError(t.catalogSendFailed);
       return false;
     } finally {
       setCatalogBusy(false);
@@ -87,15 +87,15 @@ export function NewQuotation() {
 
   async function pickSampleCatalog(name: SampleCatalog): Promise<boolean> {
     if (catalog.kind === "uploaded" && catalog.sample === name) return true;
-    const label = SAMPLE_CATALOGS.find((sample) => sample.name === name)?.label ?? name;
     const text = await (await fetch(`/samples/catalog-${name}.csv`)).text();
-    return applyCatalogText(text, label, name);
+    // A sample's label is looked up when shown, so it follows the language toggle.
+    return applyCatalogText(text, name, name);
   }
 
   async function onFile(file: File | undefined) {
     if (!file) return;
     if (file.size > MAX_CATALOG_BYTES) {
-      setCatalogError("ไฟล์ใหญ่เกินไป (จำกัด 1 MB)");
+      setCatalogError(common.fileTooLarge);
       return;
     }
     const decoded = decodeCsvBytes(new Uint8Array(await file.arrayBuffer()));
@@ -119,7 +119,7 @@ export function NewQuotation() {
     setCreating(true);
     const catalogId = catalog.kind === "uploaded" ? catalog.catalogId : undefined;
     // "ai": the agent's model reads the message. "rules": the built-in rules do, at no cost.
-    void (mode === "ai" ? createDraftWithAi(text, catalogId) : createDraftWithoutAi(text, catalogId))
+    void (mode === "ai" ? createDraftWithAi(text, catalogId, locale) : createDraftWithoutAi(text, catalogId))
       .then((result) => {
         if (result.ok) router.push(result.path);
         else {
@@ -128,7 +128,7 @@ export function NewQuotation() {
         }
       })
       .catch(() => {
-        setSendError("สร้างร่างไม่สำเร็จ กรุณาลองอีกครั้ง");
+        setSendError(t.createFailedRetry);
         setCreating(false);
       });
   };
@@ -139,35 +139,35 @@ export function NewQuotation() {
         <div>
           <h1 className="font-heading text-2xl font-bold">Thai Quotation Copilot</h1>
           <p className="text-muted-foreground text-sm">
-            วางข้อความลูกค้า แล้วได้ร่างใบเสนอราคาจากแคตตาล็อกและราคาจริงของคุณ · ราคาทุกบรรทัดมาจากแคตตาล็อกเท่านั้น
+            {t.lead}
           </p>
         </div>
         <div className="flex max-w-xs flex-col items-end gap-1.5">
           <SegmentedControl
-            aria-label="วิธีอ่านข้อความ"
+            aria-label={t.modeLabel}
             options={[
-              { value: "ai", label: "ใช้ AI" },
-              { value: "rules", label: "ไม่ใช้ AI" },
+              { value: "ai", label: t.modeAi },
+              { value: "rules", label: t.modeRules },
             ]}
             value={mode}
             onValueChange={(value) => setMode(value === "rules" ? "rules" : "ai")}
           />
-          <p className="text-muted-foreground text-right text-xs">{MODE_NOTE[mode]}</p>
+          <p className="text-muted-foreground text-right text-xs">{mode === "ai" ? t.modeNoteAi : t.modeNoteRules}</p>
         </div>
       </header>
 
       <Step
         n={1}
-        title="แคตตาล็อกสินค้าและราคา (CSV)"
+        title={t.step1}
         aside={
           catalog.kind === "none" ? (
-            <span className="text-muted-foreground text-sm">ยังไม่ได้โหลด</span>
+            <span className="text-muted-foreground text-sm">{t.notLoaded}</span>
           ) : (
             <span className="text-success flex items-center gap-1.5 text-sm">
               <CheckIcon className="size-4" />
               {catalog.kind === "uploaded"
-                ? `${catalog.label} · ${catalog.items.toLocaleString("th-TH")} รายการ`
-                : "แคตตาล็อกของร้าน"}
+                ? `${catalog.sample ? t.sampleCatalogs[catalog.sample] : catalog.label} · ${common.items(catalog.items.toLocaleString("th-TH"))}`
+                : t.shopCatalog}
             </span>
           )
         }
@@ -176,12 +176,12 @@ export function NewQuotation() {
         <div className="flex flex-wrap items-center gap-2">
           <Button disabled={locked} onClick={() => fileInput.current?.click()}>
             <UploadIcon />
-            อัปโหลด CSV
+            {t.uploadCsv}
           </Button>
           <input
             ref={fileInput}
             accept=".csv,text/csv"
-            aria-label="ไฟล์แคตตาล็อก CSV"
+            aria-label={common.csvFileLabel}
             className="sr-only"
             type="file"
             onChange={(event) => {
@@ -189,16 +189,16 @@ export function NewQuotation() {
               event.target.value = "";
             }}
           />
-          <span className="text-muted-foreground text-sm">หรือใช้ตัวอย่าง:</span>
+          <span className="text-muted-foreground text-sm">{t.orSample}</span>
           {SAMPLE_CATALOGS.map((sample) => (
             <Button
-              key={sample.name}
-              aria-pressed={catalog.kind === "uploaded" && catalog.sample === sample.name}
-              variant={catalog.kind === "uploaded" && catalog.sample === sample.name ? "secondary" : "outline"}
+              key={sample}
+              aria-pressed={catalog.kind === "uploaded" && catalog.sample === sample}
+              variant={catalog.kind === "uploaded" && catalog.sample === sample ? "secondary" : "outline"}
               disabled={locked}
-              onClick={() => void pickSampleCatalog(sample.name)}
+              onClick={() => void pickSampleCatalog(sample)}
             >
-              {sample.label}
+              {t.sampleCatalogs[sample]}
             </Button>
           ))}
           <Button
@@ -210,21 +210,21 @@ export function NewQuotation() {
               setCatalog({ kind: "shop" });
             }}
           >
-            แคตตาล็อกของร้าน
+            {t.shopCatalog}
           </Button>
           <a className="text-primary text-sm underline underline-offset-4" href="/catalog">
-            ดู / แก้ไขแคตตาล็อกของร้าน
+            {t.viewShopCatalog}
           </a>
         </div>
         {catalogError && (
           <Alert variant="destructive" role="alert">
-            <AlertTitle>ใช้แคตตาล็อกนี้ไม่ได้</AlertTitle>
+            <AlertTitle>{t.catalogUnusable}</AlertTitle>
             <AlertDescription>{catalogError}</AlertDescription>
           </Alert>
         )}
         {catalog.kind === "uploaded" && catalog.warnings.length > 0 && (
           <Alert variant="warning" role="status">
-            <AlertTitle>นำเข้าแล้ว มี {catalog.warnings.length} จุดที่ควรตรวจ</AlertTitle>
+            <AlertTitle>{t.importedWithWarnings(catalog.warnings.length)}</AlertTitle>
             <AlertDescription>
               <ul className="list-disc space-y-0.5 pl-5">
                 {catalog.warnings.slice(0, 5).map((warning) => (
@@ -235,19 +235,19 @@ export function NewQuotation() {
           </Alert>
         )}
         <p className="text-muted-foreground text-sm">
-          คอลัมน์: <code>sku, name, unit, unit_price</code> (จำเป็น) · <code>name_en, aliases, category</code> (ไม่บังคับ) ·
-          คั่นชื่อเรียกอื่นด้วย <code>|</code> · ไฟล์ที่อัปโหลดจะถูกส่งไปเก็บที่เซิร์ฟเวอร์ของระบบนี้เพื่อใช้คิดราคา ·{" "}
+          {t.columnsLabel} <code>sku, name, unit, unit_price</code> {t.required} · <code>name_en, aliases, category</code>{" "}
+          {t.optional} · {t.aliasSeparator} <code>|</code> · {t.uploadNotice} ·{" "}
           <a className="text-primary underline underline-offset-4" href="/samples/catalog-construction-th.csv" download>
-            ดาวน์โหลดไฟล์ตัวอย่าง
+            {t.downloadSample}
           </a>
         </p>
         </div>
       </Step>
 
-      <Step n={2} title="ข้อความจากลูกค้า (ไทย / English)">
+      <Step n={2} title={t.step2}>
         <div className="flex flex-col gap-3 px-5 py-4">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground text-sm">ตัวอย่าง:</span>
+          <span className="text-muted-foreground text-sm">{t.samplesLabel}</span>
           {SAMPLE_INQUIRIES.map((sample) => (
             <Button
               key={sample.file}
@@ -257,16 +257,16 @@ export function NewQuotation() {
               disabled={locked}
               onClick={() => void pickSampleInquiry(sample)}
             >
-              {sample.label}
+              {t.sampleInquiries[sample.file]}
             </Button>
           ))}
         </div>
         <Textarea
-          aria-label="ข้อความจากลูกค้า"
+          aria-label={t.messageLabel}
           className="leading-relaxed"
           rows={7}
           maxLength={MAX_LENGTH}
-          placeholder={"เช่น\nขอราคาท่อฟ้า 4 หุน 50 เส้น ข้องอ 30 ตัว\nbreaker 20A 6 ตัว"}
+          placeholder={t.messagePlaceholder}
           value={message}
           disabled={working}
           onChange={(event) => setMessage(event.target.value)}
@@ -277,11 +277,11 @@ export function NewQuotation() {
             disabled={locked || message.trim().length === 0 || catalog.kind === "none"}
             onClick={submit}
           >
-            {working ? "กำลังวิเคราะห์…" : "สร้างร่างใบเสนอราคา"}
+            {working ? t.analysing : t.createDraft}
           </Button>
-          {catalogBusy && <span className="text-muted-foreground text-sm">กำลังตรวจแคตตาล็อก…</span>}
+          {catalogBusy && <span className="text-muted-foreground text-sm">{t.checkingCatalog}</span>}
           {!catalogBusy && catalog.kind === "none" && (
-            <span className="text-muted-foreground text-sm">โหลดแคตตาล็อกก่อน</span>
+            <span className="text-muted-foreground text-sm">{t.loadCatalogFirst}</span>
           )}
         </div>
         </div>
@@ -289,7 +289,7 @@ export function NewQuotation() {
 
       {error && (
         <Alert variant="destructive" role="alert">
-          <AlertTitle>สร้างร่างไม่สำเร็จ</AlertTitle>
+          <AlertTitle>{t.createFailed}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
@@ -299,12 +299,12 @@ export function NewQuotation() {
         {process.env.NODE_ENV !== "production" ? (
           <a className="inline-flex items-center gap-1.5 underline underline-offset-4" href="/chat">
             <MessageSquareIcon className="size-4" />
-            หรือคุยกับผู้ช่วยแบบแชต
+            {t.chatLink}
           </a>
         ) : (
           <span />
         )}
-        <span>Open source (MIT) · ข้อมูลตัวอย่างทั้งหมดเป็นข้อมูลสมมติ · ตรวจสอบเอกสารทุกครั้งก่อนส่งให้ลูกค้า</span>
+        <span>{common.footer}</span>
       </footer>
     </main>
   );

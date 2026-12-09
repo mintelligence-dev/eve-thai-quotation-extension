@@ -4,37 +4,41 @@ import type { ShopCatalog } from "@mintelligence/eve-thai-quotation/desk";
 
 import { requireAdmin, signInAdmin } from "@/lib/admin";
 import { desk } from "@/lib/desk";
+import { dictionary, toLocale, type Dictionary, type Locale } from "@/lib/i18n";
 
 export type CatalogResult = { ok: true; catalog: ShopCatalog; note: string } | { ok: false; error: string };
 
-async function change(run: () => Promise<string>): Promise<CatalogResult> {
+/** `locale` picks the language of the note and errors; anything unknown means Thai. */
+async function change(locale: Locale | undefined, run: (t: Dictionary) => Promise<string>): Promise<CatalogResult> {
+  const known = toLocale(locale);
+  const t = dictionary(known);
   try {
-    await requireAdmin();
-    const note = await run();
+    await requireAdmin(known);
+    const note = await run(t);
     return { ok: true, catalog: await desk.shopCatalog(), note };
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "ดำเนินการไม่สำเร็จ" };
+    return { ok: false, error: error instanceof Error ? error.message : t.common.failed };
   }
 }
 
-export async function replaceCatalog(csv: string): Promise<CatalogResult> {
-  return change(async () => {
+export async function replaceCatalog(csv: string, locale?: Locale): Promise<CatalogResult> {
+  return change(locale, async (t) => {
     const { items } = await desk.setShopCatalog(csv, "web");
-    return `ใช้แคตตาล็อกใหม่แล้ว ${items.toLocaleString("th-TH")} รายการ`;
+    return t.catalog.replaced(items.toLocaleString("th-TH"));
   });
 }
 
-export async function setPrice(sku: string, price: string): Promise<CatalogResult> {
-  return change(async () => {
+export async function setPrice(sku: string, price: string, locale?: Locale): Promise<CatalogResult> {
+  return change(locale, async (t) => {
     const changed = await desk.setShopPrice(sku, price, "web");
-    return `${changed.sku} ราคาใหม่ ${changed.unitPrice} บาท`;
+    return t.catalog.priceChanged(changed.sku, changed.unitPrice);
   });
 }
 
-export async function undoCatalog(): Promise<CatalogResult> {
-  return change(async () => {
+export async function undoCatalog(locale?: Locale): Promise<CatalogResult> {
+  return change(locale, async (t) => {
     await desk.undoShopCatalog("web");
-    return "ย้อนกลับไปใช้แคตตาล็อกก่อนหน้าแล้ว";
+    return t.catalog.undone;
   });
 }
 
