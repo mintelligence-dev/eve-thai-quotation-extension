@@ -49,6 +49,8 @@ npx vercel@latest dev --local --listen 4320   # the web app and the agent togeth
 
 Open <http://localhost:4320>. "No AI" mode works straight away. "AI" mode needs model access: link a Vercel project (`npx eve link`) or put `AI_GATEWAY_API_KEY` in `.env.local`.
 
+The page is in Thai. For English, open any page with `?lang=en` (`?lang=th` goes back), or press the TH / EN button at the bottom right; the choice is kept in a `lang` cookie. The quotation itself and its PDF stay a Thai business document.
+
 To add a [Mintel UI](https://mintel-ui.vercel.app) component, run the shadcn CLI from this folder, not from `apps/web`: `npx shadcn@latest add @mintel/<name>`. `components.json` is here because the CLI needs a `package.json` next to it. Answer no if it asks to overwrite `lib/utils.ts`.
 
 Stopping `vercel dev` can leave its child processes running and still serving old code. If a change does not show up, check for leftover `next dev` and `eve` processes from this folder.

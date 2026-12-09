@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { cookies } from "next/headers";
 
+import { dictionary, type Locale } from "./i18n";
+
 /**
  * Who may change the shop's prices on the web. Set QUOTATION_ADMIN_PASSWORD to require a
  * password. Without one, the catalog page is open in development and locked in production,
@@ -22,8 +24,8 @@ export async function adminState(): Promise<AdminState> {
   return ok ? "admin" : "needs-password";
 }
 
-export async function requireAdmin(): Promise<void> {
-  if ((await adminState()) !== "admin") throw new Error("ต้องเข้าสู่ระบบผู้ดูแลก่อน");
+export async function requireAdmin(locale: Locale = "th"): Promise<void> {
+  if ((await adminState()) !== "admin") throw new Error(dictionary(locale).catalog.signInFirst);
 }
 
 /** true when the password was right; the browser then holds a cookie for 12 hours. */

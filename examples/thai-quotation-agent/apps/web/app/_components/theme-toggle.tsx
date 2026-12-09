@@ -3,6 +3,7 @@
 import { MoonIcon, SunIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
+import { useT } from "@/app/_components/locale";
 import { Button } from "@/components/ui/button";
 
 const KEY = "quotation-desk:theme";
@@ -30,11 +31,11 @@ export const themeScript = `try{if(localStorage.getItem(${JSON.stringify(KEY)})=
 
 export function ThemeToggle() {
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
+  const t = useT().toggles;
   return (
     <Button
-      aria-label={dark ? "เปลี่ยนเป็นโหมดสว่าง" : "เปลี่ยนเป็นโหมดมืด"}
+      aria-label={dark ? t.toLight : t.toDark}
       aria-pressed={dark}
-      className="no-print fixed right-3 bottom-3 z-40"
       size="icon-sm"
       variant="outline"
       onClick={() => setDark(!dark)}

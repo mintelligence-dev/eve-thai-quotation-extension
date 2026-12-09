@@ -5,6 +5,7 @@ Changes that matter to people who install the packages or run the apps. The form
 ## Unreleased
 
 ### Added
+- `examples/thai-quotation-agent`: an English web page. Open any page with `?lang=en`, or press the TH / EN button; the choice is kept in a `lang` cookie and Thai stays the default. Every on-screen label, message and the questions for the customer are in English; the quotation document and its PDF stay in Thai.
 - `examples/thai-quotation-agent`: a LINE channel (an eve `defineChannel` using `@mintelligence/chat-adapter-line`, with no Redis: its state lives in the eve session), and the approved quotation as a PDF at `/q/<token>/<quote no>.pdf`, made on the server with headless Chromium. After approval, Telegram receives the PDF as a file and LINE a card that opens it.
 - `examples/thai-quotation-agent`: a complete eve agent with a web page and a Telegram channel, deployed at <https://thai-quotation-agent.vercel.app>.
 - `README.th.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, this changelog, and issue and pull request templates.

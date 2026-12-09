@@ -1,9 +1,11 @@
 "use client";
 
+import { extractRequestedLinesHeuristic } from "@mintelligence/eve-thai-quotation-core";
 import type { DeskDraft, DocumentDetails, ItemView, LineView, Revision } from "@mintelligence/eve-thai-quotation/desk";
 import { CheckIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, useTransition } from "react";
 
+import { useLocale, useT } from "@/app/_components/locale";
 import { Step } from "@/app/_components/step";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +24,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { Dictionary } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 import { issueDraft, reviseDraft, saveDetails, searchItems, type Result } from "./actions";
@@ -29,21 +32,52 @@ import { QuotationDocument, quotationCsv } from "./quotation-document";
 
 type ProblemCode = LineView["problemCodes"][number];
 
-const STATUS: Record<LineView["status"], { label: string; variant: "success" | "warning" | "destructive" }> = {
-  matched: { label: "จับคู่แล้ว", variant: "success" },
-  ambiguous: { label: "ต้องเลือก", variant: "warning" },
-  not_found: { label: "ไม่พบในแคตตาล็อก", variant: "destructive" },
+const STATUS_VARIANT: Record<LineView["status"], "success" | "warning" | "destructive"> = {
+  matched: "success",
+  ambiguous: "warning",
+  not_found: "destructive",
 };
 
-const PROBLEM_TEXT: Record<ProblemCode, (line: LineView) => string> = {
-  missing_quantity: () => "ลูกค้าไม่ได้ระบุจำนวน",
-  unit_mismatch: (line) => `หน่วยที่ลูกค้าขอไม่ตรงกับหน่วยขาย "${line.item?.unit ?? "-"}"`,
-  ambiguous: () => "ตรงได้หลายรายการ เลือกให้ถูกรุ่น",
-  not_found: () => "ไม่มีรายการที่ตรง เลือกเองหรือลบบรรทัดนี้",
-  rejected_sku: () => "AI เสนอรหัสที่ไม่อยู่ในรายการที่ค้นได้ จึงไม่ใช้",
-};
+const problemText = (t: Dictionary["draft"], code: ProblemCode, line: LineView) =>
+  code === "unit_mismatch" ? t.problem.unit_mismatch(line.item?.unit ?? "-") : t.problem[code]();
+
+/**
+ * The questions for the customer in English. The desk words them in Thai (core's
+ * customerQuestions); these come from the same open issues on each line. The item and the unit
+ * the customer used are read from the line's text with core's own rule-based reader, as the
+ * rules mode does. The view has no match scores, so the options are the first three candidates.
+ */
+function englishQuestions(lines: LineView[]): string[] {
+  const out: string[] = [];
+  for (const line of lines) {
+    const [read] = extractRequestedLinesHeuristic(line.customerAsked);
+    const what = read?.itemQuery || line.customerAsked;
+    for (const code of line.problemCodes) {
+      if (code === "missing_quantity") out.push(`How many "${what}" do you need?`);
+      else if (code === "ambiguous") {
+        const options = line.candidates.slice(0, 3).map((item) => item.name);
+        out.push(`Which "${what}" do you mean${options.length > 0 ? `: ${options.join(" / ")}` : ""}?`);
+      } else if (code === "not_found") {
+        out.push(
+          `We couldn't find "${what}" in our catalog. Could you send more details (brand, model, size), or let us know if you don't need it?`,
+        );
+      } else if (code === "unit_mismatch") {
+        const unit = line.item?.unit ?? "-";
+        out.push(
+          read?.unit
+            ? `You asked for "${what}" in "${read.unit}", but we sell it per "${unit}". Could you confirm the quantity?`
+            : `"${what}" is sold per "${unit}". Could you confirm the quantity?`,
+        );
+      }
+    }
+  }
+  return [...new Set(out)];
+}
 
 export function QuotationDesk({ token, initial }: { token: string; initial: DeskDraft }) {
+  const locale = useLocale();
+  const t = useT().draft;
+  const common = useT().common;
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
@@ -65,7 +99,7 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
       const result = await turn.catch(
         (cause: unknown): Result<DeskDraft> => ({
           ok: false,
-          error: cause instanceof Error ? cause.message : "ไม่สามารถติดต่อระบบได้",
+          error: cause instanceof Error ? cause.message : common.cannotReach,
         }),
       );
       if (result.ok) {
@@ -86,11 +120,12 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
   if (draft.issued) return <Issued token={token} draft={draft} />;
 
   const { view } = draft;
-  const questions = view.questionsForCustomer;
+  // Thai keeps the desk's own questions as they are, including any the AI wrote for a line.
+  const questions = locale === "en" ? englishQuestions(view.lines) : view.questionsForCustomer;
   const blockers = [
-    ...(view.lines.length === 0 ? ["ยังไม่มีรายการสินค้า"] : []),
+    ...(view.lines.length === 0 ? [t.noItemsYet] : []),
     ...view.lines.flatMap((line, index) =>
-      line.problemCodes.map((code) => `บรรทัด ${index + 1} (${line.customerAsked}): ${PROBLEM_TEXT[code](line)}`),
+      line.problemCodes.map((code) => t.blocker(index + 1, line.customerAsked, problemText(t, code, line))),
     ),
   ];
 
@@ -100,34 +135,34 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
         <div>
           <h1 className="font-heading text-2xl font-bold">Thai Quotation Copilot</h1>
           <p className="text-muted-foreground text-sm">
-            ตรวจและปรับแก้ร่าง แล้วอนุมัติเพื่อออกใบเสนอราคา · ราคาทุกบรรทัดมาจากแคตตาล็อกเท่านั้น
+            {t.lead}
           </p>
         </div>
         <a className="text-primary text-sm underline underline-offset-4" href="/">
-          ← เริ่มใหม่ (ขั้นที่ 1–2)
+          {t.startOver}
         </a>
       </header>
 
       {error && (
         <Alert variant="destructive" role="alert">
-          <AlertTitle>ดำเนินการไม่สำเร็จ</AlertTitle>
+          <AlertTitle>{common.failed}</AlertTitle>
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
 
       {draft.inquiry && (
         <details className="bg-card rounded-xl border px-5 py-3 text-sm shadow-sm">
-          <summary className="cursor-pointer font-medium">ข้อความจากลูกค้า</summary>
+          <summary className="cursor-pointer font-medium">{t.customerMessage}</summary>
           <p className="text-muted-foreground mt-2 leading-relaxed whitespace-pre-wrap">{draft.inquiry}</p>
         </details>
       )}
 
       <Step
         n={3}
-        title="ตรวจและแก้ไขร่าง"
+        title={t.step3}
         aside={
           <span className="text-muted-foreground text-xs">
-            {draft.usesUploadedCatalog ? "ใช้แคตตาล็อกที่อัปโหลด" : "ใช้แคตตาล็อกของร้าน"} · คนเป็นผู้ตัดสินทุกบรรทัด
+            {draft.usesUploadedCatalog ? t.usesUploaded : t.usesShop} · {t.personDecides}
           </span>
         }
       >
@@ -136,12 +171,12 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
             <thead className="bg-muted/50 text-muted-foreground text-xs">
               <tr>
                 <th className="w-10 px-3 py-2 text-left font-medium">#</th>
-                <th className="min-w-44 px-3 py-2 text-left font-medium">ลูกค้าขอ</th>
-                <th className="min-w-72 px-3 py-2 text-left font-medium">สินค้าในแคตตาล็อก</th>
-                <th className="w-28 px-3 py-2 text-right font-medium">จำนวน</th>
-                <th className="px-3 py-2 text-left font-medium">หน่วย</th>
-                <th className="px-3 py-2 text-right font-medium">ราคา/หน่วย</th>
-                <th className="px-3 py-2 text-right font-medium">รวม</th>
+                <th className="min-w-44 px-3 py-2 text-left font-medium">{t.colAsked}</th>
+                <th className="min-w-72 px-3 py-2 text-left font-medium">{t.colItem}</th>
+                <th className="w-28 px-3 py-2 text-right font-medium">{t.colQuantity}</th>
+                <th className="px-3 py-2 text-left font-medium">{t.colUnit}</th>
+                <th className="px-3 py-2 text-right font-medium">{t.colUnitPrice}</th>
+                <th className="px-3 py-2 text-right font-medium">{t.colTotal}</th>
                 <th className="w-10" />
               </tr>
             </thead>
@@ -149,7 +184,7 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
               {view.lines.length === 0 && (
                 <tr>
                   <td colSpan={8} className="text-muted-foreground px-3 py-6 text-center">
-                    ยังไม่มีรายการ เพิ่มสินค้าจากช่องค้นหาด้านล่าง
+                    {t.noLines}
                   </td>
                 </tr>
               )}
@@ -164,20 +199,22 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
           <div className="space-y-4">
             <div className="max-w-md">
               <p className="text-muted-foreground mb-1 text-xs font-medium">
-                เพิ่มรายการที่ลูกค้าไม่ได้พูดถึง (เช่น ค่าขนส่ง)
+                {t.addHint}
               </p>
               <ItemPicker
                 token={token}
-                label="เพิ่มรายการ"
-                placeholder="ค้นหาเพื่อเพิ่มบรรทัด…"
+                label={t.addLabel}
+                placeholder={t.addPlaceholder}
                 disabled={pending}
                 onPick={(sku) => revise({ add: [{ sku, quantity: 1 }] })}
               />
             </div>
             {questions.length > 0 && (
-              <Alert variant="warning" role="group" aria-label="ต้องถามลูกค้าเพิ่ม">
+              <Alert variant="warning" role="group" aria-label={t.askCustomer}>
                 <div className="col-start-2 flex items-center justify-between gap-2">
-                  <AlertTitle>ต้องถามลูกค้าเพิ่ม ({questions.length})</AlertTitle>
+                  <AlertTitle>
+                    {t.askCustomer} ({questions.length})
+                  </AlertTitle>
                   <Button
                     size="sm"
                     variant="outline"
@@ -187,7 +224,7 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
                       setTimeout(() => setCopied(false), 1500);
                     }}
                   >
-                    {copied ? "คัดลอกแล้ว" : "คัดลอกข้อความ"}
+                    {copied ? common.copied : common.copyText}
                   </Button>
                 </div>
                 <AlertDescription>
@@ -221,43 +258,43 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
                   onCheckedChange={(value) => saveDetail({ pricesIncludeVat: value === true })}
                 />
                 <Label className="font-normal" htmlFor="prices-include-vat">
-                  ราคาในแคตตาล็อกรวม VAT แล้ว
+                  {t.pricesIncludeVat}
                 </Label>
               </div>
             </div>
             <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
-              <dt className="text-muted-foreground">มูลค่าก่อนภาษี</dt>
+              <dt className="text-muted-foreground">{t.subtotal}</dt>
               <dd className="num text-right">{view.totals.subtotal}</dd>
               <dt className="text-muted-foreground">VAT {view.totals.vatRate}</dt>
               <dd className="num text-right">{view.totals.vat}</dd>
-              <dt className="border-t pt-1 font-semibold">รวมทั้งสิ้น</dt>
+              <dt className="border-t pt-1 font-semibold">{t.grandTotal}</dt>
               <dd className="num text-brand border-t pt-1 text-right text-lg font-bold">฿{view.totals.grandTotal}</dd>
             </dl>
           </div>
         </div>
       </Step>
 
-      <Step n={4} title="ข้อมูลเอกสาร อนุมัติ และส่งออก">
+      <Step n={4} title={t.step4}>
         <div className="grid gap-5 px-5 py-4 text-sm md:grid-cols-2">
           <div className="grid content-start gap-2">
             <TextField
               id="quote-no"
-              label="เลขที่ใบเสนอราคา"
-              placeholder="เว้นว่างเพื่อให้ระบบออกเลขให้"
+              label={t.quoteNo}
+              placeholder={t.quoteNoPlaceholder}
               maxLength={40}
               value={draft.details.quoteNo}
               onCommit={(quoteNo) => saveDetail({ quoteNo })}
             />
             <TextField
               id="customer-name"
-              label="ชื่อลูกค้า"
+              label={t.customerName}
               maxLength={200}
               value={draft.details.customerName}
               onCommit={(customerName) => saveDetail({ customerName })}
             />
             <TextField
               id="seller-name"
-              label="ชื่อบริษัทผู้ขาย"
+              label={t.sellerName}
               maxLength={200}
               value={draft.details.sellerName}
               onCommit={(sellerName) => saveDetail({ sellerName })}
@@ -265,24 +302,25 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
             <div className="grid grid-cols-2 gap-2">
               <div className="grid gap-1">
                 <Label className="text-muted-foreground text-xs" htmlFor="quote-date">
-                  วันที่ (เว้นว่าง = วันที่อนุมัติ)
+                  {t.date}
                 </Label>
                 <DatePicker
                   id="quote-date"
-                  placeholder="วันที่อนุมัติ"
+                  locale={locale}
+                  placeholder={t.datePlaceholder}
                   value={parseIsoDate(draft.details.date)}
                   onValueChange={(date) => saveDetail({ date: date ? toIsoDate(date) : "" })}
                 />
               </div>
               <TextField
                 id="valid-days"
-                label="ยืนราคา (วัน)"
+                label={t.validDays}
                 type="number"
                 value={String(draft.details.validDays)}
                 onCommit={(text) => {
                   const validDays = Number(text);
                   if (Number.isInteger(validDays) && validDays >= 1 && validDays <= 365) saveDetail({ validDays });
-                  else setError("จำนวนวันยืนราคาต้องเป็นจำนวนเต็ม 1 ถึง 365");
+                  else setError(t.validDaysError);
                 }}
               />
             </div>
@@ -290,7 +328,7 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
           <div className="grid content-start gap-2">
             <TextField
               id="customer-details"
-              label="ที่อยู่ / ผู้ติดต่อของลูกค้า"
+              label={t.customerDetails}
               multiline
               maxLength={500}
               value={draft.details.customerDetails}
@@ -298,7 +336,7 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
             />
             <TextField
               id="seller-details"
-              label="ที่อยู่ / เลขผู้เสียภาษีของผู้ขาย"
+              label={t.sellerDetails}
               multiline
               maxLength={500}
               value={draft.details.sellerDetails}
@@ -306,7 +344,7 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
             />
             <TextField
               id="notes"
-              label="หมายเหตุ (เงื่อนไขชำระเงิน การส่งของ ฯลฯ)"
+              label={t.notes}
               multiline
               maxLength={1000}
               value={draft.details.notes}
@@ -318,7 +356,7 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
         <div className="border-t px-5 py-4 text-sm">
           {!view.readyToIssue ? (
             <Alert role="status" className="bg-muted/50">
-              <AlertTitle>ยังอนุมัติไม่ได้ แก้ให้ครบก่อน:</AlertTitle>
+              <AlertTitle>{t.notReady}</AlertTitle>
               <AlertDescription>
                 <ul className="list-disc space-y-0.5 pl-5">
                   {blockers.map((blocker) => (
@@ -332,7 +370,7 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
               <div className="flex items-center gap-2">
                 <Checkbox id="reviewed" checked={reviewed} onCheckedChange={(value) => setReviewed(value === true)} />
                 <Label className="font-normal" htmlFor="reviewed">
-                  ฉันตรวจรายการ จำนวน และราคาทุกบรรทัดแล้ว
+                  {t.reviewedCheck}
                 </Label>
               </div>
               <Button
@@ -341,7 +379,7 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
                 onClick={() => setConfirming(true)}
               >
                 <CheckIcon />
-                อนุมัติใบเสนอราคา
+                {t.approve}
               </Button>
             </div>
           )}
@@ -349,27 +387,26 @@ export function QuotationDesk({ token, initial }: { token: string; initial: Desk
       </Step>
 
       <p className="text-muted-foreground text-center text-xs">
-        Open source (MIT) · ข้อมูลตัวอย่างทั้งหมดเป็นข้อมูลสมมติ · ตรวจสอบเอกสารทุกครั้งก่อนส่งให้ลูกค้า
+        {common.footer}
       </p>
 
       <Dialog open={confirming} onOpenChange={setConfirming}>
-        <DialogContent>
+        <DialogContent closeLabel={common.close}>
           <DialogHeader>
-            <DialogTitle>ยืนยันการอนุมัติ</DialogTitle>
+            <DialogTitle>{t.confirmTitle}</DialogTitle>
             <DialogDescription>
-              ออกใบเสนอราคา{draft.details.customerName ? `ให้ ${draft.details.customerName}` : ""} ยอดรวม{" "}
-              {view.totals.grandTotal} บาท (รวมภาษีมูลค่าเพิ่ม) หลังออกแล้วจะแก้ไขร่างนี้ไม่ได้
+              {t.confirmBody(draft.details.customerName, view.totals.grandTotal)}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirming(false)} disabled={pending}>
-              ยกเลิก
+              {t.cancel}
             </Button>
             <Button
               disabled={pending}
               onClick={() => apply(() => issueDraft(token, view.totals.grandTotal), () => setConfirming(false))}
             >
-              {pending ? "กำลังออกใบเสนอราคา…" : "อนุมัติ"}
+              {pending ? t.issuing : t.confirmApprove}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -394,7 +431,7 @@ function LineRow({
   const change = (fields: Omit<NonNullable<Revision["changes"]>[number], "lineId">) =>
     revise({ changes: [{ lineId: line.lineId, ...fields }] });
   const needsItem = line.item === null;
-  const status = STATUS[line.status];
+  const t = useT().draft;
 
   return (
     <tr className="border-t align-top">
@@ -403,13 +440,13 @@ function LineRow({
       </td>
       <td className="px-3 py-3">
         <span className="flex min-h-9 items-center">{line.customerAsked}</span>
-        <Badge variant={status.variant} className="mt-1">
-          {status.label}
+        <Badge variant={STATUS_VARIANT[line.status]} className="mt-1">
+          {t.status[line.status]}
         </Badge>
         {line.problemCodes.length > 0 && (
           <ul className="text-warning mt-1 space-y-0.5 text-xs">
             {line.problemCodes.map((code) => (
-              <li key={code}>• {PROBLEM_TEXT[code](line)}</li>
+              <li key={code}>• {problemText(t, code, line)}</li>
             ))}
           </ul>
         )}
@@ -417,8 +454,8 @@ function LineRow({
       <td className="px-3 py-3">
         <ItemPicker
           token={token}
-          label={`สินค้า บรรทัด ${index + 1}`}
-          placeholder="เลือกสินค้า…"
+          label={t.lineItemLabel(index + 1)}
+          placeholder={t.pickItem}
           className={needsItem ? "border-warning/60 bg-warning/5" : "bg-background"}
           disabled={disabled}
           current={line.item}
@@ -428,14 +465,14 @@ function LineRow({
 
         {line.problemCodes.includes("unit_mismatch") && (
           <Button className="mt-2" size="xs" variant="outline" disabled={disabled} onClick={() => change({ confirmUnit: true })}>
-            ยืนยันจำนวนตามหน่วยขาย ({line.item?.unit})
+            {t.confirmUnit(line.item?.unit ?? "")}
           </Button>
         )}
       </td>
       <td className="px-3 py-3">
         <QuantityInput
           key={`${line.lineId}:${line.quantity ?? ""}`}
-          label={`จำนวน บรรทัด ${index + 1}`}
+          label={t.lineQuantityLabel(index + 1)}
           value={line.quantity}
           disabled={disabled}
           onCommit={(quantity) => change({ quantity })}
@@ -452,10 +489,10 @@ function LineRow({
       </td>
       <td className="py-3 pr-3">
         <Button
-          aria-label={`ลบบรรทัด ${index + 1}`}
+          aria-label={t.removeLineLabel(index + 1)}
           className="text-muted-foreground hover:text-destructive"
           size="icon"
-          title="ลบบรรทัด"
+          title={t.removeLine}
           variant="ghost"
           disabled={disabled}
           onClick={() => change({ remove: true })}
@@ -533,6 +570,8 @@ function ItemPicker({
   suggestions?: ItemView[];
   onPick: (sku: string) => void;
 }) {
+  const locale = useLocale();
+  const t = useT().draft;
   const [query, setQuery] = useState("");
   const [found, setFound] = useState<{ query: string; items: ItemView[] }>();
   const [failed, setFailed] = useState<string>();
@@ -570,8 +609,9 @@ function ItemPicker({
         className={className}
         disabled={disabled}
         placeholder={placeholder}
-        searchPlaceholder="พิมพ์ชื่อหรือรหัสสินค้า…"
-        emptyText={searching ? `ไม่พบ "${text}" ในแคตตาล็อก` : "พิมพ์อย่างน้อย 2 ตัวอักษรเพื่อค้นหา"}
+        locale={locale}
+        searchPlaceholder={t.searchPlaceholder}
+        emptyText={searching ? t.notInCatalog(text) : t.typeToSearch}
         loading={searching && found?.query !== text && !failed}
         shouldFilter={false}
         options={items.map(itemOption)}
@@ -666,6 +706,8 @@ function Issued({ token, draft }: { token: string; draft: DeskDraft }) {
   // Made on the server (app/q/[token]/[file]/route.ts): works where a phone's browser cannot print.
   const pdfHref = `/q/${token}/${encodeURIComponent(issued.quoteNo.replace(/[^\w.-]+/g, "-") || "quotation")}.pdf`;
   const [copied, setCopied] = useState(false);
+  const t = useT().draft;
+  const common = useT().common;
 
   const downloadCsv = () => {
     const url = URL.createObjectURL(new Blob([quotationCsv(issued)], { type: "text/csv;charset=utf-8" }));
@@ -684,28 +726,28 @@ function Issued({ token, draft }: { token: string; draft: DeskDraft }) {
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 print:p-0">
       <div className="no-print">
-        <Step n={4} title="ข้อมูลเอกสาร อนุมัติ และส่งออก">
+        <Step n={4} title={t.step4}>
           <div className="flex flex-wrap items-center gap-2 px-5 py-4 text-sm">
             <span className="text-success mr-2 flex items-center gap-1.5 font-medium">
               <CheckIcon className="size-4" />
-              อนุมัติแล้ว ส่งออกได้ · {issued.quoteNo}
+              {t.issuedReady(issued.quoteNo)}
             </span>
             <Button asChild>
               <a href={pdfHref} target="_blank" rel="noopener">
-                ดาวน์โหลด PDF
+                {t.downloadPdf}
               </a>
             </Button>
             <Button variant="outline" onClick={() => window.print()}>
-              พิมพ์
+              {t.print}
             </Button>
             <Button variant="outline" onClick={downloadCsv}>
-              ดาวน์โหลด CSV
+              {t.downloadCsv}
             </Button>
             <Button variant="outline" onClick={() => void copyText()}>
-              {copied ? "คัดลอกแล้ว" : "คัดลอกข้อความ"}
+              {copied ? common.copied : common.copyText}
             </Button>
             <a className="text-primary ml-auto text-sm underline underline-offset-4" href="/">
-              สร้างใบเสนอราคาใหม่
+              {t.newQuotation}
             </a>
           </div>
         </Step>
