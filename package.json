@@ -19,7 +19,7 @@
   "devDependencies": {
     "@eslint/js": "^10",
     "@types/node": "^24.19.2",
-    "ai": "^7.1.1",
+    "ai": "^7.1.16",
     "eslint": "^10",
     "tsx": "^4",
     "typescript": "^5",
