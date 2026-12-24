@@ -11,11 +11,15 @@ updates:
     open-pull-requests-limit: 5
     groups:
       # Minor and patch bumps arrive as one pull request; a major gets its own.
-      dependencies: { patterns: ['*'], update-types: [minor, patch] }
+      # eve on its own: raising it raises the minimum eve users need, so a maintainer decides.
+      eve: { patterns: ['eve'], update-types: [minor, patch] }
+      dependencies: { patterns: ['*'], exclude-patterns: ['eve'], update-types: [minor, patch] }
   # The example agent is its own npm project with its own lockfile.
   - package-ecosystem: npm
     directory: /examples/thai-quotation-agent
     schedule: { interval: weekly }
     open-pull-requests-limit: 5
     groups:
-      example: { patterns: ['*'], update-types: [minor, patch] }
+      # eve on its own: raising it raises the minimum eve users need, so a maintainer decides.
+      eve: { patterns: ['eve'], update-types: [minor, patch] }
+      example: { patterns: ['*'], exclude-patterns: ['eve'], update-types: [minor, patch] }
